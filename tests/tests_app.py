@@ -144,7 +144,7 @@ raises_input("hoeher", dict(A.DEFAULTS["hoeher"], action="mac", n="99"), "zwisch
 raises_input("hoeher", dict(A.DEFAULTS["hoeher"], action="taylor", f="ln(x)", x0="0", n="2"), "nicht definiert")
 
 # ---------------------------------------------------------------- SW7/SW8: Seiten Optimierung, Integral
-check(len(A.PAGE_CLASSES) == 9 and A.PAGE_KEYS[-3:] == ("optimierung", "integral", "hauptsatz"), "neun Seiten")
+check(len(A.PAGE_CLASSES) == 12 and A.PAGE_KEYS[-3:] == ("substitution", "partiell", "anwendungen"), "zwölf Seiten")
 r = A.calc("optimierung", dict(A.DEFAULTS["optimierung"]))
 check(sp.simplify(r.best - 2 * sp.Symbol("R", real=True, positive=True) / sp.sqrt(3)) == 0, "Zylinder: h = 2R/√3")
 r = A.calc("optimierung", dict(A.EXAMPLES["optimierung"][1][1]))
