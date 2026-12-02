@@ -245,7 +245,7 @@ def friendly_error(exc: BaseException) -> str:
 # gibt das anakit-Ergebnis zurück oder wirft einen InputError.
 
 PAGE_KEYS = ("steigung", "limits", "derivative", "curve", "numerik", "hoeher", "optimierung", "integral",
-             "hauptsatz")
+             "hauptsatz", "substitution", "partiell", "anwendungen")
 
 STEIGUNG_METHODS = [("sek12", "Sekante", "Sekante durch die Stellen x₁ und x₂"),
                     ("sekh", "Sekante (h)", "Differenzenquotient an x₀ mit Abstand h"),
@@ -308,6 +308,19 @@ HAUPTSATZ_ACTIONS = [("props", "Eigenschaften", "Additivität, Vorzeichen, gleic
                      ("area", "Flächenfunktion", "Fₐ(x) = ∫ₐˣ f(t) dt, auf Wunsch mit zweiter unterer Grenze (Folie 7/8)"),
                      ("anti", "Stammfunktion", "Unbestimmtes Integral F(x) + C mit Probe F′ = f (Folie 7)"),
                      ("ftc", "Hauptsatz", "F′ = f und ∫ₐᵇ f dt = F(b) − F(a) (Folie 10/11)")]
+
+SUBST_ACTIONS = [("u", "u = g(x)", "Substitution u = g(x), Grenzen mitsubstituieren (Folie 5 bis 8)"),
+                 ("x", "x = φ(t)", "Substitution x = φ(t) bei bestimmtem Integral (Folie 11)")]
+
+PARTIELL_ACTIONS = [("parts", "Partiell", "∫ u·v′ dx = u·v − ∫ u′·v dx (Folie 5 bis 10)"),
+                    ("cycle", "Zyklisch", "Das Integral kehrt wieder: nach I auflösen (z. B. cos²)"),
+                    ("rec", "Rekursion", "Iₙ aus Iₙ₋₁ (z. B. ∫ sinⁿ x dx)")]
+
+ANWEND_ACTIONS = [("between", "Fläche zwischen", "Fläche zwischen den Graphen von f und g (SW11)"),
+                  ("improper", "Uneigentlich", "Unendliche Grenze oder Polstelle an der Grenze (SW11)"),
+                  ("volume", "Volumen", "Rotationskörper: V = π ∫ f² dx (SW12)"),
+                  ("arc", "Bogenlänge", "s = ∫ √(1 + f′²) dx (SW12)"),
+                  ("surface", "Mantelfläche", "M = 2π ∫ f √(1 + f′²) dx (SW12)")]
 
 #: Beispiele je Seite: (Name, Eingaben als Wörterbuch). Wer eine Seite
 #: öffnet, kann sie durchklicken — und der Test rechnet jede einzelne.
@@ -401,6 +414,30 @@ EXAMPLES: dict[str, list[tuple[str, dict]]] = {
         ("Hauptsatz: x³ − 2x auf [0, 2]", dict(f="x^3-2x", a="0", b="2", action="ftc")),
         ("Hauptsatz: sin(x) auf [0, π]", dict(f="sin(x)", a="0", b="pi", action="ftc")),
     ],
+    # SW10 (Folien 5 bis 11)
+    "substitution": [
+        ("x·√(1+x²) auf [0, 1], u = 1+x²", dict(f="x sqrt(1+x^2)", u="1+x^2", a="0", b="1", action="u")),
+        ("x·cos(x²), u = x²", dict(f="x cos(x^2)", u="x^2", a="", b="", action="u")),
+        ("Viertelkreis √(1−x²), x = sin t", dict(f="sqrt(1-x^2)", x_of_t="sin(t)", a="0", b="1",
+                                                  ta="0", tb="pi/2", action="x")),
+    ],
+    # SW11: Folien und Notizen
+    "partiell": [
+        ("ln(x) auf [1, 5]", dict(f="ln(x)", u="", a="1", b="5", action="parts")),
+        ("x·eˣ", dict(f="x e^x", u="", a="", b="", action="parts")),
+        ("x²·cos(x)", dict(f="x^2 cos(x)", u="", a="", b="", action="parts")),
+        ("cos²(x), zyklisch", dict(f="cos(x)^2", action="cycle")),
+        ("Rekursion Iₙ, n = 4", dict(f="sin(x)", n="4", action="rec")),
+    ],
+    # SW11/SW12: Folienbeispiele und eigene Beispiele (siehe Aufgaben SW11, SW12)
+    "anwendungen": [
+        ("Fläche x³ − 4x und x² + 2x", dict(f="x^3-4x", g="x^2+2x", a="", b="", action="between")),
+        ("∫₁^∞ 1/x³ dx", dict(f="1/x^3", a="1", b="oo", t="0", action="improper")),
+        ("∫₀¹ 1/√(1−x) dx", dict(f="1/sqrt(1-x)", a="0", b="1", t="0", action="improper")),
+        ("Kegel: y = x auf [0, 1] um die x-Achse (eigenes Beispiel)", dict(f="x", a="0", b="1", axis="x", action="volume")),
+        ("Bogenlänge x² auf [0, 1] (eigenes Beispiel)", dict(f="x^2", a="0", b="1", action="arc")),
+        ("Mantelfläche y = x auf [0, 1] (eigenes Beispiel)", dict(f="x", a="0", b="1", axis="x", action="surface")),
+    ],
 }
 
 DEFAULTS: dict[str, dict] = {
@@ -417,6 +454,9 @@ DEFAULTS: dict[str, dict] = {
                         a="0", b="2R", closed="0", goal="max", action="opt"),
     "integral": dict(f="x^2", a="1", b="2", n="4", p="3", action="sums"),
     "hauptsatz": dict(f="x^2", a="1", b="2", c="", a2="", action="ftc"),
+    "substitution": dict(f="x cos(x^2)", u="x^2", x_of_t="sin(t)", a="", b="", ta="0", tb="pi/2", action="u"),
+    "partiell": dict(f="x e^x", u="", a="", b="", n="4", action="parts"),
+    "anwendungen": dict(f="x^3-4x", g="x^2+2x", a="", b="", t="0", axis="x", action="between"),
 }
 
 
@@ -659,7 +699,82 @@ def calc_hauptsatz(p: dict):
         raise InputError(str(exc)) from exc
 
 
-CALC = {"steigung": calc_steigung, "limits": calc_limits,
+def _text(p: dict, key: str, what: str) -> str:
+    raw = (p.get(key) or "").strip()
+    if not raw:
+        raise InputError(f"Bitte {what} eingeben.")
+    return raw.replace("^", "**").replace(MINUS, "-")
+
+
+def _bounds(p: dict, infinity: bool = False):
+    """Beide Grenzen oder keine (leer = unbestimmt); sonst InputError."""
+    lo, hi = (p.get("a") or "").strip(), (p.get("b") or "").strip()
+    if not lo and not hi:
+        return None, None
+    return (_val(p, "a", "die untere Grenze a", infinity), _val(p, "b", "die obere Grenze b", infinity))
+
+
+def _run(fn):
+    try:
+        return fn()
+    except InputError:
+        raise
+    except (ValueError, TypeError, ZeroDivisionError, sp.SympifyError) as exc:
+        raise InputError(str(exc)) from exc
+
+
+def calc_substitution(p: dict):
+    f = _text(p, "f", "die Funktion f")
+    if p.get("action") == "x":
+        a, b = _val(p, "a", "die untere Grenze a"), _val(p, "b", "die obere Grenze b")
+        ta, tb = _val(p, "ta", "die Grenze t(a)"), _val(p, "tb", "die Grenze t(b)")
+        return _run(lambda: ak.substitution_inverse(f, _text(p, "x_of_t", "φ(t)"), a, b, (ta, tb)))
+    a, b = _bounds(p)
+    return _run(lambda: ak.substitution(f, _text(p, "u", "die Substitution u = g(x)"), a, b))
+
+
+def calc_partiell(p: dict):
+    action = p.get("action", "parts")
+    if action == "rec":
+        try:
+            n = int(float(p.get("n", "")))
+        except ValueError:
+            raise InputError("Der Exponent n muss eine ganze Zahl sein.") from None
+        return _run(lambda: ak.parts_recursion(n))
+    f = _text(p, "f", "die Funktion f")
+    if action == "cycle":
+        return _run(lambda: ak.by_parts_cycle(f))
+    a, b = _bounds(p)
+    u = (p.get("u") or "").strip().replace("^", "**") or None
+    return _run(lambda: ak.by_parts(f, u, a, b))
+
+
+def calc_anwendungen(p: dict):
+    action = p.get("action", "between")
+    f = _text(p, "f", "die Funktion f")
+    if action == "between":
+        g = (p.get("g") or "").strip().replace("^", "**") or "0"
+        a, b = _bounds(p)
+        return _run(lambda: ak.area_between(f, g, a, b))
+    if action == "improper":
+        a, b = _val(p, "a", "die untere Grenze a", True), _val(p, "b", "die obere Grenze b", True)
+        t = _val(p, "t", "die Teilungsstelle t") if (p.get("t") or "").strip() else 0
+        return _run(lambda: ak.improper_integral(f, a, b, t))
+    a, b = _val(p, "a", "die untere Grenze a"), _val(p, "b", "die obere Grenze b")
+    if not float(a) < float(b):
+        raise InputError("Für das Integral muss a kleiner als b sein.")
+    axis = p.get("axis", "x")
+    if action == "volume":
+        return _run(lambda: ak.rotation_volume(f, a, b, axis))
+    if action == "arc":
+        return _run(lambda: ak.arc_length(f, a, b))
+    if action == "surface":
+        return _run(lambda: ak.surface_area(f, a, b, axis))
+    raise InputError("Unbekannte Aktion.")
+
+
+CALC = {"substitution": calc_substitution, "partiell": calc_partiell, "anwendungen": calc_anwendungen,
+        "steigung": calc_steigung, "limits": calc_limits,
         "derivative": calc_derivative, "curve": calc_curve,
         "numerik": calc_numerik, "hoeher": calc_hoeher,
         "optimierung": calc_optimierung, "integral": calc_integral,
@@ -1679,7 +1794,24 @@ def wolfram_checks_hauptsatz(appid, p, res, ask=None) -> WolframReport:
     return report
 
 
-WOLFRAM_CHECKS = {"steigung": wolfram_checks_steigung, "limits": wolfram_checks_limits,
+def wolfram_checks_wert(appid, p, res, ask=None) -> WolframReport:
+    """SW10 bis SW12: Wert des bestimmten Integrals gegen »integrate f from a to b«."""
+    report = WolframReport()
+    if (getattr(res, "value", None) is None or getattr(res, "a", None) is None
+            or hasattr(res, "integrand") or hasattr(res, "pieces") or not hasattr(res, "f")):
+        report.checks.append(Check("Integral", "info", note="Hier gibt es keinen automatischen Vergleich "
+                                   "(unbestimmtes Integral, Fläche, Volumen, Bogenlänge, Mantelfläche)."))
+        return report
+    q = f"integrate {wolfram_input(res.f)} from {fmt(res.a)} to {fmt(res.b)}"
+    report.url = browser_url(q)
+    ans = _ask(appid, {"i": q}, ask)["i"]
+    check_expr(report, "Bestimmtes Integral", res.value, ans, label="Integral", query=q)
+    return report
+
+
+WOLFRAM_CHECKS = {"substitution": wolfram_checks_wert, "partiell": wolfram_checks_wert,
+                  "anwendungen": wolfram_checks_wert,
+                  "steigung": wolfram_checks_steigung, "limits": wolfram_checks_limits,
                   "derivative": wolfram_checks_derivative, "curve": wolfram_checks_curve,
                   "numerik": wolfram_checks_numerik, "hoeher": wolfram_checks_hoeher,
                   "optimierung": wolfram_checks_optimierung, "integral": wolfram_checks_integral,
@@ -1711,6 +1843,10 @@ def wolfram_subtitle(page: str) -> str:
         "optimierung": "Zu dieser Seite gibt es keinen automatischen Vergleich.",
         "integral": "Vergleicht den Wert des Integrals mit Wolfram|Alpha.",
         "hauptsatz": "Vergleicht ∫ₐᵇ f dt aus dem Hauptsatz mit Wolfram|Alpha.",
+        "substitution": "Vergleicht den Wert des bestimmten Integrals mit Wolfram|Alpha.",
+        "partiell": "Vergleicht den Wert des bestimmten Integrals mit Wolfram|Alpha.",
+        "anwendungen": "Vergleicht uneigentliche Integrale mit Wolfram|Alpha; bei Fläche, Volumen, "
+                       "Bogenlänge und Mantelfläche gibt es keinen automatischen Vergleich.",
     }[page]
 
 
@@ -3151,11 +3287,12 @@ ANIM_INSTALL_HINT = ("pip install manimgx   # Rendering und Videoausgabe in eine
 #: Die Szenen je Seite: Name im Auswahlfeld -> Schlüssel für anim.py.
 ANIM_SCENES = {
     "steigung": {"Sekante → Tangente": "secant_to_tangent"},
-    "limits": {"x nähert sich x₀": "limit_approach"},
+    "limits": {"x nähert sich x₀": "limit_approach", "ε-δ": "epsilon_delta"},
     "derivative": {"f und f′": "derivative_graph"},
     "curve": {"Kurvendiskussion": "curve_analysis"},
     "numerik": {"Bisektion": "bisection", "Newton-Verfahren": "newton"},
     "hoeher": {"Taylor-Polynome": "taylor"},
+    "integral": {"Riemann-Summen": "riemann"},
 }
 
 
@@ -4023,7 +4160,7 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
     if ak_anim is None:
         return ("Die Animation (anim.py) ist in diesem Ordner nicht vorhanden. "
                 "Sie ist freiwillig; alles andere funktioniert auch ohne.")
-    if (page in ("optimierung", "integral", "hauptsatz")
+    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen")
             or (page == "numerik" and p.get("action") not in ("bisect", "newton"))):
         return ("Zu dieser Seite gibt es noch keine Animation — Rechenweg und Zeichnung "
                 "zeigen das Ergebnis.")
@@ -4052,12 +4189,21 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
             kw["n"] = int(read_number(p.get("n") or "", "den Grad n"))
         except Exception as exc:
             return f"Die Animation braucht x₀ und den Grad n: {exc}"
-    if scene in ("secant_to_tangent", "limit_approach", "newton"):
+    if scene in ("secant_to_tangent", "limit_approach", "newton", "epsilon_delta"):
         try:
             x0 = read_number(p.get("x0") or p.get("x1") or "", "die Stelle x₀")
             kw["x0"] = float(x0)
         except Exception as exc:
             return f"Die Animation braucht eine Stelle x₀: {exc}"
+    if scene == "riemann":
+        if page != "integral" or p.get("action") != "sums":
+            return "Die Riemann-Summen gibt es bei »Rechtecksummen« auf der Seite Integral."
+        try:
+            kw["a"] = float(read_number(p.get("a") or "", "die untere Grenze a"))
+            kw["b"] = float(read_number(p.get("b") or "", "die obere Grenze b"))
+            kw["n"] = int(read_number(p.get("n") or "", "die Anzahl n"))
+        except Exception as exc:
+            return f"Die Animation braucht a, b und n: {exc}"
     if scene == "bisection":
         try:
             kw["a"] = float(read_number(p.get("a") or "", "die linke Grenze a"))
@@ -5161,8 +5307,103 @@ class HauptsatzPage(AnalysisPage):
         return f"{p.get('f')} ab {p.get('a')} · {act}"
 
 
+# ==========================================================================
+# Seite 10 bis 12: Substitution, partielle Integration, Anwendungen (SW10–SW12)
+# ==========================================================================
+
+class SubstitutionPage(AnalysisPage):
+    KEY = "substitution"
+    TITLE = "Substitution"
+    LEDE = ("Integrale durch Substitution lösen: u = g(x) mit Grenzen oder x = φ(t), "
+            "dx = φ′(t) dt — Schritt für Schritt wie auf den Folien.")
+    ACTIONS = SUBST_ACTIONS
+    SEG_PAD = 22
+
+    def build_form(self):
+        if self.p.get("action") == "x":
+            self.field_row("Substitution", [("x_of_t", "x = φ(t), z. B. sin(t)")], width=220)
+            self.field_row("Grenzen x", [("a", "a"), ("b", "b")], width=100)
+            self.field_row("Grenzen t", [("ta", "t(a)"), ("tb", "t(b)")], width=100)
+            self.note_row("Folie 11: dx = φ′(t) dt. Die Grenzen t(a) und t(b) werden geprüft: φ(t(a)) = a.")
+        else:
+            self.field_row("Substitution", [("u", "u = g(x), z. B. x^2")], width=220)
+            self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+            self.note_row("Ohne Grenzen: unbestimmtes Integral mit Rücksubstitution. Mit a und b: "
+                          "Grenzen mitsubstituieren (Folie 5 bis 8).")
+
+    def describe(self) -> str:
+        p = self.result_p or self.p
+        sub = p.get("x_of_t") if p.get("action") == "x" else p.get("u")
+        return f"{p.get('f')} · {'x' if p.get('action') == 'x' else 'u'} = {sub}"
+
+
+class PartiellPage(AnalysisPage):
+    KEY = "partiell"
+    TITLE = "Partielle Integration"
+    LEDE = ("∫ u·v′ dx = u·v − ∫ u′·v dx: mehrfach anwenden, zyklische Fälle nach I auflösen "
+            "und Rekursionsformeln für Iₙ herleiten.")
+    ACTIONS = PARTIELL_ACTIONS
+    SEG_PAD = 22
+
+    def build_form(self):
+        a = self.p.get("action", "parts")
+        if a == "rec":
+            self.field_row("Exponent", [("n", "n")], width=100)
+            self.note_row("Iₙ = ∫ sinⁿ x dx: Rekursion aus Iₙ₋₁, Werte bis n.")
+        elif a == "cycle":
+            self.note_row("Das Integral taucht nach zwei Schritten wieder auf: I = … − I, also I = …/2.")
+        else:
+            self.field_row("u (abgeleitet)", [("u", "leer = automatisch")], width=180)
+            self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+            self.note_row("Ohne Grenzen: unbestimmtes Integral mit Probe. Bei einem einzelnen Faktor gilt v′ = 1.")
+
+    def adapt(self):
+        self.f_box.setVisible(self.p.get("action") != "rec")
+        if self.p.get("action") == "rec":
+            self.set_err("")
+
+    def describe(self) -> str:
+        p = self.result_p or self.p
+        act = next((sh for k, sh, _ in PARTIELL_ACTIONS if k == p.get("action")), "")
+        return f"Rekursion n = {p.get('n')}" if p.get("action") == "rec" else f"{p.get('f')} · {act}"
+
+
+class AnwendungenPage(AnalysisPage):
+    KEY = "anwendungen"
+    TITLE = "Anwendungen"
+    LEDE = ("Fläche zwischen Graphen, uneigentliche Integrale, Rotationsvolumen, Bogenlänge "
+            "und Mantelfläche.")
+    ACTIONS = ANWEND_ACTIONS
+    SEG_PAD = 14
+
+    def build_form(self):
+        a = self.p.get("action", "between")
+        if a == "between":
+            self.field_row("Zweite Kurve g", [("g", "g(x), 0 = x-Achse")], width=200)
+            self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+            self.note_row("Ohne Grenzen: zwischen den äussersten Schnittpunkten von f und g.")
+        elif a == "improper":
+            self.field_row("Grenzen", [("a", "a, auch -oo"), ("b", "b, auch oo")], width=110)
+            self.field_row("Teilung t", [("t", "falls beide ±∞")], width=110)
+            self.note_row("Grenzwert statt Einsetzen: ∫ₐ^∞ f dx = lim ∫ₐᴿ f dx. Polstellen an a oder b gehen auch.")
+        else:
+            self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+            if a in ("volume", "surface"):
+                axes = ["x", "y"]
+                self.seg_row("Achse", ["x-Achse", "y-Achse"], axes.index(self.p.get("axis", "x")),
+                             lambda i: self.set_param("axis", axes[i]))
+            self.note_row("Um die y-Achse: f streng monoton, a ≥ 0 (Körper zwischen Kurve und y-Achse)."
+                          if a != "arc" else "f muss auf [a, b] stetig differenzierbar sein.")
+
+    def describe(self) -> str:
+        p = self.result_p or self.p
+        act = next((sh for k, sh, _ in ANWEND_ACTIONS if k == p.get("action")), "")
+        return f"{p.get('f')} · {act}"
+
+
 PAGE_CLASSES = [SteigungPage, LimitsPage, DerivativePage, CurvePage, NumerikPage, HoeherePage,
-                OptimierungPage, IntegralPage, HauptsatzPage]
+                OptimierungPage, IntegralPage, HauptsatzPage, SubstitutionPage, PartiellPage,
+                AnwendungenPage]
 
 
 # ==========================================================================
@@ -5235,6 +5476,9 @@ NAV = [
     ("SW 5, 6 · Numerik, Taylor", [("Numerik", "Numerik"), ("Höhere Ableitungen", "Höhere Ableitungen")]),
     ("SW 7 · Optimierung", [("Optimierung", "Optimierung")]),
     ("SW 8, 9 · Integral", [("Integral", "Integral"), ("Hauptsatz", "Hauptsatz")]),
+    ("SW 10 · Substitution", [("Substitution", "Substitution")]),
+    ("SW 11 · Partielle Integration", [("Partielle Integration", "Partielle Integration")]),
+    ("SW 11, 12 · Anwendungen", [("Anwendungen", "Anwendungen")]),
 ]
 NAV_FLAT = [e for _, entries in NAV for e in entries]
 START = len(PAGE_CLASSES)      # Stapel-Index der Startseite (hinter den Rechenseiten)

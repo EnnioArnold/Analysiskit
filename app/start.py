@@ -1,6 +1,6 @@
 """
 Startseite: Hero-Band (Orange mit Glow und Pink-Verlauf) und die
-Semesterwochen SW1–SW9 als Kacheln; ein Klick öffnet die passende Seite.
+Semesterwochen SW1–SW12 als Kacheln; ein Klick öffnet die passende Seite.
 """
 
 from __future__ import annotations
@@ -24,6 +24,9 @@ WOCHEN = [
     ("SW 7", "Optimierung", "Zielfunktion, Nebenbedingung, Kurvendiskussion wie im Unterricht", "Optimierung"),
     ("SW 8", "Bestimmtes Integral", "Rechtecksummen, Grenzwert der Obersumme, Faulhaber", "Integral"),
     ("SW 9", "Unbestimmtes Integral", "Stammfunktion, Flächenfunktion, Hauptsatz", "Hauptsatz"),
+    ("SW 10", "Substitution", "u = g(x), x = φ(t), Grenzen mitsubstituieren", "Substitution"),
+    ("SW 11", "Partielle Integration", "∫ u·v′, zyklische Fälle, Rekursion Iₙ", "Partielle Integration"),
+    ("SW 12", "Anwendungen", "Fläche zwischen Graphen, uneigentlich, Volumen, Bogenlänge", "Anwendungen"),
 ]
 
 
