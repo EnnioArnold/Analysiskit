@@ -47,6 +47,11 @@ Kurzübersicht
     substitution("x cos(x^2)", "x^2")    # SW10: u = x², ∫ = ½ sin(x²) + C
     substitution_inverse("sqrt(1-x^2)", "sin(t)", 0, 1, (0, "pi/2"))   # SW10: π/4
 
+    by_parts("x e^x")                    # SW11: (x − 1)eˣ + C
+    by_parts("ln(x)", a=1, b=5)          # SW11: 5 ln 5 − 4
+    improper_integral("1/x^3", 1, "oo")  # SW11: konvergent, 1/2
+    area_between("x^3-4x", "x^2+2x")     # SW11: A = 253/12
+
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf Dezimalzahlen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
 Abgabe, `.figure()` die passende Zeichnung.
@@ -87,8 +92,12 @@ from .rechnen.stammfunktion import (AntiderivativeResult, AreaFunctionResult,
                     FundamentalTheoremResult, IntegralPropertiesResult, antiderivative,
                     area_function, fundamental_theorem, integral_properties)
 from .rechnen.substituieren import (SubstitutionResult, substitution, substitution_inverse)
-from .grafik.plots import (has_plotly, plot_area_function, plot_bisection, plot_curve, plot_derivative,
-                    plot_function, plot_limit, plot_newton, plot_riemann, plot_secant,
+from .rechnen.partiell import (PartsCycleResult, PartsRecursionResult, PartsResult, by_parts,
+                    by_parts_cycle, parts_recursion)
+from .rechnen.uneigentlich import ImproperIntegralResult, improper_integral
+from .rechnen.anwendungen import AreaBetweenResult, area_between
+from .grafik.plots import (has_plotly, plot_area_between, plot_area_function, plot_bisection, plot_curve, plot_derivative,
+                    plot_function, plot_improper, plot_limit, plot_newton, plot_riemann, plot_secant,
                     plot_secants_to_tangent, plot_substitution, plot_tangent,
                     plot_taylor, plotly_function)
 
@@ -102,7 +111,8 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("reihen", "rechnen.reihen"), ("optimierung", "rechnen.optimierung"),
                       ("integration", "rechnen.integration"),
                       ("stammfunktion", "rechnen.stammfunktion"),
-                      ("substituieren", "rechnen.substituieren"),
+                      ("substituieren", "rechnen.substituieren"), ("partiell", "rechnen.partiell"),
+                      ("uneigentlich", "rechnen.uneigentlich"), ("anwendungen", "rechnen.anwendungen"),
                       ("plots", "grafik.plots"), ("anim", "grafik.anim"), ("design", "grafik.design"),
                       ("exercises", "aufgaben.exercises"), ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -142,10 +152,12 @@ __all__ = [
     "integral_properties", "area_function", "antiderivative", "fundamental_theorem",
     # SW10 Substitution
     "substitution", "substitution_inverse",
+    # SW11 Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen
+    "by_parts", "by_parts_cycle", "parts_recursion", "improper_integral", "area_between",
     # Zeichnen
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit", "plot_bisection", "plot_newton",
-    "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution",
+    "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution", "plot_improper", "plot_area_between",
     "plotly_function", "has_plotly",
 ]
 
@@ -179,12 +191,14 @@ def info() -> str:
         "  integral_properties, area_function, antiderivative, fundamental_theorem",
         "SW10 Substitution:",
         "  substitution (u = g(x), Grenzen mitsubstituieren), substitution_inverse (x = φ(t))",
+        "SW11 Partielle Integration, uneigentliche Integrale:",
+        "  by_parts, by_parts_cycle, parts_recursion, improper_integral, area_between",
         "",
         "Zeichnen:",
         "  plot_function, plot_secant, plot_secants_to_tangent, plot_tangent,",
         "  plot_derivative, plot_curve, plot_limit,",
         "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function,",
-        "  plot_substitution",
+        "  plot_substitution, plot_improper, plot_area_between",
         f"  Plotly für Interaktives: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex(), .show(), .figure().",
