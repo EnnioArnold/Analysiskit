@@ -45,7 +45,7 @@ for key, ex in EXERCISES.items():
     check(ex.title and ex.task, f"{key}: Titel oder Aufgabentext fehlt")
     repr(ex)
     check(isinstance(ex._repr_html_(), str), f"{key}: _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12"):
     l = liste(w)
     check(len(l) >= 5, f"{w}: zu wenige Einträge")
     check(all(k.startswith(w + ".") for k in l), f"{w}: fremde Schlüssel")
@@ -83,7 +83,9 @@ for k in ("SW1.1", "SW1.3", "SW1.4", "SW1.5a", "SW1.5b", "SW1.6a", "SW1.6b", "SW
           "SW9.1", "SW9.2", "SW9.3", "SW9.4", "SW9.5", "SW9.6",
           "SW10.1", "SW10.2a", "SW10.2b", "SW10.3", "SW10.4", "SW10.5", "SW10.6", "SW10.7",
           "SW10.8", "SW10.9", "SW11.1", "SW11.2", "SW11.3", "SW11.4", "SW11.5", "SW11.6",
-          "SW11.7", "SW11.8", "SW11.9", "SW11.10", "SW11.11"):
+          "SW11.7", "SW11.8", "SW11.9", "SW11.10", "SW11.11",
+          "SW12.1", "SW12.2", "SW12.3", "SW12.4", "SW12.5", "SW12.6", "SW12.7", "SW12.8",
+          "SW12.9", "SW12.10"):
     check(k in EXERCISES, f"Pflichtaufgabe {k} fehlt")
 
 # Leseliste
@@ -115,7 +117,7 @@ for key, res in alle.items():
     check(getattr(res, "steps", None), f"{key}: Ergebnis ohne Schritte")
     repr(res)
     check(isinstance(res._repr_html_(), str), f"{key}: Ergebnis _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12"):
     check(set(loese_alle(w)) == {k for k in rechen if k.startswith(w + ".")}, f"loese_alle({w})")
 
 # --------------------------------------------------------------------------
@@ -428,6 +430,16 @@ check(val("SW11.7").value == sp.Rational(1, 2) and val("SW11.7").converges, "SW1
 check(val("SW11.8").value == sp.oo and not val("SW11.8").converges, "SW11.8: divergent")
 check(val("SW11.9").value == 2 and val("SW11.11").value == sp.E, "SW11.9/11.11: 2 und e")
 check(val("SW11.10").area == sp.Rational(253, 12), "SW11.10: 253/12")
+
+# SW12: eigene Beispiele, von Hand/Geometrie nachgerechnet
+check(val("SW12.1").area == 4 and val("SW12.1").oriented == 0, "SW12.1: 4 und 0")
+check(val("SW12.2").area == sp.Rational(1, 6), "SW12.2: 1/6")
+check(val("SW12.3").value == sp.pi / 3 and val("SW12.5").value == 8 * sp.pi, "SW12.3/12.5: π/3 und 8π")
+check(gleich(val("SW12.4").value, 4 * sp.pi / 3) and gleich(val("SW12.9").value, 4 * sp.pi), "SW12.4/12.9: Kugel")
+check(gleich(val("SW12.6").value, sp.Rational(14, 3)), "SW12.6: 14/3")
+check(val("SW12.7").exact is None and abs(float(val("SW12.7").value) - 3.8201977890) < 1e-8, "SW12.7: numerisch")
+check(val("SW12.8").value == sp.pi * sp.sqrt(2), "SW12.8: π√2")
+check(gleich(val("SW12.10").value, sp.pi * (5 * sp.sqrt(5) - 1) / 6), "SW12.10: π(5√5 − 1)/6")
 
 print()
 if FAILS:

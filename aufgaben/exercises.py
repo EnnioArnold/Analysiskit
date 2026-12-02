@@ -36,6 +36,8 @@ nachgerechnet.
 SW10 (Substitution) stützt sich auf die Folien (Beispiele 1 bis 5) und die Notizen aus dem
 Unterricht (SW10.6 bis SW10.9). SW11 (partielle Integration, uneigentliche Integrale, Fläche
 zwischen zwei Funktionen) stützt sich auf die Folien (SW11.1 bis SW11.10) und die Notizen (SW11.11).
+SW12 (Flächeninhalt, Rotationskörper, Bogenlänge, Mantelfläche): die Folien nennen nur Themen und
+Papula-Seiten, alle Aufgaben sind eigene Beispiele und in tests/ nachgerechnet.
 """
 
 from __future__ import annotations
@@ -695,6 +697,60 @@ _ex("SW11.11", "Notizen: ∫ von −∞ bis 1 von x² eˣ dx",
     "Notizen aus dem Unterricht: (1 − 2 + 2)·e − 0 = e.")
 
 
+# -- Semesterwoche 12: Anwendungen der Integralrechnung -----------------------
+# Die Folien listen nur die Themen mit Papula-Seiten und rechnen nichts vor: alles eigene Beispiele.
+
+_ex("SW12.1", "Flächeninhalt gegen orientierten Flächeninhalt: sin x auf [0, 2π] (eigenes Beispiel)",
+    "Die Fläche zwischen dem Graphen von sin(x) und der x-Achse auf [0, 2π] und das orientierte Integral berechnen.",
+    {"f": "sin(x)", "g": "0", "kwargs": {"a": "0", "b": "2*pi"}}, "area_between",
+    "Flächeninhalt 4, orientiert 0: positive und negative Fläche heben sich im Integral auf.")
+
+_ex("SW12.2", "Fläche zwischen zwei Graphen: x und x² (eigenes Beispiel)",
+    "Die von f(x) = x und g(x) = x² eingeschlossene Fläche berechnen.",
+    {"f": "x", "g": "x^2"}, "area_between",
+    "Schnittpunkte 0 und 1, A = ∫₀¹ (x − x²) dx = 1/6.")
+
+_ex("SW12.3", "Kegel als Rotationskörper um die x-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von f(x) = x auf [0, 1] um die x-Achse berechnen.",
+    {"f": "x", "a": "0", "b": "1"}, "rotation_volume",
+    "V = π ∫₀¹ x² dx = π/3, Kontrolle mit der Kegelformel πr²h/3 mit r = h = 1.")
+
+_ex("SW12.4", "Kugel: Rotation des Halbkreises um die x-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von f(x) = √(1 − x²) auf [−1, 1] um die x-Achse berechnen.",
+    {"f": "sqrt(1-x^2)", "a": "-1", "b": "1"}, "rotation_volume",
+    "V = π ∫ (1 − x²) dx = 4π/3, das Kugelvolumen für r = 1.")
+
+_ex("SW12.5", "Paraboloid: Rotation von y = x² um die y-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von y = x² mit 0 ≤ x ≤ 2 um die y-Achse berechnen.",
+    {"f": "x^2", "a": "0", "b": "2", "kwargs": {"axis": "y"}}, "rotation_volume",
+    "V = π ∫ x² dy = π ∫₀⁴ y dy = 8π (Papula-Form mit dy = 2x dx).")
+
+_ex("SW12.6", "Bogenlänge der Neilschen Parabel (eigenes Beispiel)",
+    "Die Bogenlänge von f(x) = (2/3) x^(3/2) auf [0, 3] berechnen.",
+    {"f": "2/3 x^(3/2)", "a": "0", "b": "3"}, "arc_length",
+    "√(1 + f'²) = √(1 + x), s = [(2/3)(1 + x)^(3/2)] von 0 bis 3 = 14/3.")
+
+_ex("SW12.7", "Bogenlänge ohne Stammfunktion: sin x auf [0, π] (eigenes Beispiel)",
+    "Die Bogenlänge von f(x) = sin(x) auf [0, π] bestimmen.",
+    {"f": "sin(x)", "a": "0", "b": "pi"}, "arc_length",
+    "√(1 + cos² x) hat keine elementare Stammfunktion; numerisch s ≈ 3.8202.")
+
+_ex("SW12.8", "Kegelmantel (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von f(x) = x auf [0, 1] um die x-Achse berechnen.",
+    {"f": "x", "a": "0", "b": "1"}, "surface_area",
+    "M = 2π ∫ x √2 dx = π√2, Kontrolle mit πrs und s = √2.")
+
+_ex("SW12.9", "Kugeloberfläche (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von f(x) = √(1 − x²) auf [−1, 1] um die x-Achse berechnen.",
+    {"f": "sqrt(1-x^2)", "a": "-1", "b": "1"}, "surface_area",
+    "f·√(1 + f'²) = 1, also M = 2π·2 = 4π.")
+
+_ex("SW12.10", "Mantelfläche des Paraboloids um die y-Achse (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von y = x² mit 0 ≤ x ≤ 1 um die y-Achse berechnen.",
+    {"f": "x^2", "a": "0", "b": "1", "kwargs": {"axis": "y"}}, "surface_area",
+    "M = 2π ∫ x √(1 + 4x²) dx = π (5√5 − 1)/6.")
+
+
 # -- Do It Yourself: Verweise ohne Lösung --------------------------------------
 
 def _diy(key, theorie, uebungen):
@@ -837,6 +893,24 @@ _diy("SW11.DIY", [
     "Lösungen Seiten 798 ff. (14. Aufl.), 812 ff. (16. Aufl.)",
     "Zu Abschnitt 10: Aufgaben 6) und 7) — Seiten 565 – 566 (14. Aufl.), 577 – 578 (16. Aufl.); "
     "Lösungen Seiten 800 ff. (14. Aufl.), 814 – 815 (16. Aufl.)",
+])
+
+_diy("SW12.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 10.2 (Flächenberechnung) — Seiten 501 – 505 (14. Aufl.), "
+    "513 – 524 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.3 (Volumina von Rotationskörpern) — Seiten 512 – 518 (14. Aufl.), "
+    "524 – 530 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.4 (Bogenlänge) — Seiten 518 – 520 (14. Aufl.), 530 – 532 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.5 (Mantelfläche von Rotationskörpern) — Seiten 521 – 525 "
+    "(14. Aufl.), 533 – 537 (16. Aufl.)",
+], [
+    "Zu Abschnitt 10: Aufgabe 5) — Seite 565 (14. Aufl.), 577 (16. Aufl.); Lösung Seite 800 (14. Aufl.), 814 (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 11), 12) und 13) — Seite 566 (14. Aufl.), 578 (16. Aufl.); "
+    "Lösung Seite 802 (14. Aufl.), 816 (16. Aufl.)",
+    "Zu Abschnitt 10.4: Aufgaben 15) und 16) — Seite 566 (14. Aufl.), 578 (16. Aufl.); "
+    "Lösungen Seite 802 – 803 (14. Aufl.), 816 – 817 (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 18) und 20) — Seiten 566 – 567 (14. Aufl.), 578 – 579 (16. Aufl.); "
+    "Lösungen Seite 803 (14. Aufl.), 817 (16. Aufl.)",
 ])
 
 _diy("SW9.DIY", [
@@ -1018,6 +1092,9 @@ _ARGS: dict[str, list[str]] = {
     "parts_recursion": ["n"],
     "improper_integral": ["f", "a", "b"],
     "area_between": ["f", "g"],
+    "rotation_volume": ["f", "a", "b"],
+    "arc_length": ["f", "a", "b"],
+    "surface_area": ["f", "a", "b"],
     "substitution": ["f", "u"],
     "substitution_inverse": ["f", "x_of_t", "a", "b", "t_limits"],
     "triple_product": [],
