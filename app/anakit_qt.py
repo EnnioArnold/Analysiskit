@@ -5408,6 +5408,7 @@ def create_app(argv: Sequence[str] | None = None):
     global FONTS
     app = QApplication.instance() or QApplication(list(argv if argv is not None else sys.argv))
     app.setApplicationName("anakit")
+    D.register_qt_fonts()
     FONTS = Fonts()
     setup_math_sizes()
     window = MainWindow()

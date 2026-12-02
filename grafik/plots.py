@@ -33,7 +33,7 @@ import numpy as np
 import sympy as sp
 
 from ..rechnen.core import fmt, parse, to_callable, x as X_SYMBOL
-from .design import FONT_UI, PLOT_COLORS, PLOT_DARK, PLOT_LIGHT, pick_family
+from .design import FONT_UI, PLOT_COLORS, PLOT_DARK, PLOT_LIGHT, pick_family, register_mpl_fonts
 
 __all__ = [
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
@@ -70,6 +70,7 @@ def _font_family() -> list[str]:
     """Inter, falls Matplotlib die Schrift kennt; sonst der DejaVu-Standard."""
     try:
         from matplotlib import font_manager
+        register_mpl_fonts()                                  # mitgelieferte Schriften
         names = {f.name for f in font_manager.fontManager.ttflist}
         if FONT_UI[0] not in names and _rescan_fonts():       # frisch installierte Schrift
             names = {f.name for f in font_manager.fontManager.ttflist}
