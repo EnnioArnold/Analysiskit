@@ -85,6 +85,9 @@ if "anakit" not in sys.modules:
     sys.modules["anakit"] = _pkg
     _spec.loader.exec_module(_pkg)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # start.py liegt neben dieser Datei
+sys.modules.setdefault("anakit_qt", sys.modules[__name__])        # start.py importiert dieses Modul
+
 import sympy as sp                                            # noqa: E402
 
 import anakit as ak                                           # noqa: E402
@@ -2361,12 +2364,14 @@ class Dropdown(QPushButton):
 
 def pill(text: str, kind: str = "primary", on_click: Callable | None = None,
          small: bool = False) -> QPushButton:
-    btn = QPushButton(text)
+    btn = QPushButton(text.replace("&", "&&"))
     btn.setObjectName(kind)
     btn.setCursor(Qt.PointingHandCursor)
     btn.setProperty("small", small)
-    btn.setFixedHeight(30 if small else 38)
-    btn.setFont(FONTS.f(11 if small else 12))
+    btn.setFixedHeight(36 if small else 44)
+    if kind != "plain":
+        btn.setStyleSheet(f"border-radius: {18 if small else 22}px;")   # Pille
+    btn.setFont(FONTS.f(14, QFont.DemiBold if kind == "primary" else QFont.Normal))
     if on_click:
         btn.clicked.connect(on_click)
     return btn
@@ -5222,6 +5227,17 @@ class HelpDialog(QDialog):
 # Hauptfenster
 # ==========================================================================
 
+NAV = [
+    ("", [("Start", "start")]),
+    ("SW 1, 2 · Tangente, Limes", [("Steigung & Tangente", "Steigung & Tangente"),
+                                        ("Grenzwerte", "Grenzwerte")]),
+    ("SW 3, 4 · Ableiten & Kurve", [("Ableiten", "Ableiten"), ("Kurvendiskussion", "Kurvendiskussion")]),
+    ("SW 5, 6 · Numerik, Taylor", [("Numerik", "Numerik"), ("Höhere Ableitungen", "Höhere Ableitungen")]),
+    ("SW 7 · Optimierung", [("Optimierung", "Optimierung")]),
+    ("SW 8, 9 · Integral", [("Integral", "Integral"), ("Hauptsatz", "Hauptsatz")]),
+]
+NAV_FLAT = [e for _, entries in NAV for e in entries]
+START = len(PAGE_CLASSES)      # Stapel-Index der Startseite (hinter den Rechenseiten)
 NAV_NARROW = 1290          # darunter passt die Seitenleiste nicht mehr neben Hell/Dunkel
 
 
@@ -5229,48 +5245,68 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("anakit — Analysis mit Rechenweg")
-        self.resize(1320, 900)
-        self.setMinimumSize(1280, 600)       # links 600 px fest, rechts braucht ~560
+        self.resize(1520, 900)
+        self.setMinimumSize(1500, 680)       # Leiste 256 + links 600 fest + rechts ~560
         self._build()
         self.toasts = ToastArea(self.centralWidget())
         self.apply_theme()
+        self.navigate("Start")
 
     # -- Aufbau -----------------------------------------------------------
 
     def _build(self):
         central = QWidget()
         self.setCentralWidget(central)
-        outer = QVBoxLayout(central)
+        outer = QHBoxLayout(central)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        self.nav = QWidget()
-        self.nav.setObjectName("nav")
-        self.nav.setFixedHeight(64)
-        nav_lay = QHBoxLayout(self.nav)
-        nav_lay.setContentsMargins(32, 0, 32, 0)
-        self.brand = label("anakit", 20, display=True)
-        nav_lay.addWidget(self.brand)
-        nav_lay.addSpacing(12)
-        self.seg_page = Segmented([cls.TITLE for cls in PAGE_CLASSES], 0, pad=14)
-        self.seg_page.changed.connect(self.set_page)
-        nav_lay.addWidget(self.seg_page)
-        # Schmales Fenster: die Seitenleiste wird zum Auswahlfeld (siehe resizeEvent).
-        self.nav_menu = Dropdown([cls.TITLE for cls in PAGE_CLASSES], PAGE_CLASSES[0].TITLE)
-        self.nav_menu.setFixedWidth(220)
-        self.nav_menu.picked.connect(lambda t: self.set_page([c.TITLE for c in PAGE_CLASSES].index(t)))
-        self.nav_menu.hide()
-        nav_lay.addWidget(self.nav_menu)
-        nav_lay.addStretch(1)
-        self.seg_theme = Segmented(["Hell", "Dunkel"], 0)
+        # Seitenleiste: nach Semesterwochen gruppiert (NAV)
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        self.sidebar.setFixedWidth(256)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(16, 20, 16, 16)
+        side.setSpacing(0)
+        brand = QHBoxLayout()
+        self.brand = label("anakit", 24, weight=QFont.Bold, display=True)
+        brand.addWidget(self.brand)
+        brand.addStretch(1)
+        brand.addWidget(pill("Hilfe", "plain", self.show_help, small=True))
+        side.addLayout(brand)
+        side.addSpacing(12)
+        navscroll = QScrollArea()
+        navscroll.setWidgetResizable(True)
+        navscroll.setFrameShape(QFrame.NoFrame)
+        navscroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        host = QWidget()
+        host.setObjectName("sidehost")
+        navscroll.setWidget(host)
+        nl = QVBoxLayout(host)
+        nl.setContentsMargins(0, 0, 4, 0)
+        nl.setSpacing(2)
+        self.nav_buttons: dict[str, QPushButton] = {}
+        for group, entries in NAV:
+            if group:
+                nl.addSpacing(14)
+                nl.addWidget(label(group, 12, "ter", weight=QFont.DemiBold))
+                nl.addSpacing(4)
+            for name, _target in entries:
+                b = pill(name, "navitem", lambda _=False, n=name: self.navigate(n), small=True)
+                b.setCheckable(True)
+                b.setFont(FONTS.f(14))
+                self.nav_buttons[name] = b
+                nl.addWidget(b)
+        nl.addStretch(1)
+        side.addWidget(navscroll, 1)
+        side.addSpacing(12)
+        self.seg_theme = Segmented(["Hell", "Dunkel"], 0, seg_width=104)
         self.seg_theme.changed.connect(self.set_theme)
-        nav_lay.addWidget(self.seg_theme)
-        nav_lay.addSpacing(6)
-        nav_lay.addWidget(pill("Hilfe", "plain", self.show_help, small=True))
-        outer.addWidget(self.nav)
+        side.addWidget(self.seg_theme)
+        outer.addWidget(self.sidebar)
 
         self.hairline = QFrame()
-        self.hairline.setFixedHeight(1)
+        self.hairline.setFixedWidth(1)
         outer.addWidget(self.hairline)
 
         self.stack = QStackedWidget()
@@ -5278,6 +5314,14 @@ class MainWindow(QMainWindow):
         self.pages = [cls(self) for cls in PAGE_CLASSES]
         for page in self.pages:
             self.stack.addWidget(page)
+        from start import StartSeite
+        self.page_start = StartSeite()
+        self.page_start.gehe.connect(self.navigate)
+        start_scroll = QScrollArea()
+        start_scroll.setWidgetResizable(True)
+        start_scroll.setFrameShape(QFrame.NoFrame)
+        start_scroll.setWidget(self.page_start)
+        self.stack.addWidget(start_scroll)               # Index START
 
     # -- Aussehen ---------------------------------------------------------
 
@@ -5286,7 +5330,18 @@ class MainWindow(QMainWindow):
         QWidget {{ color: {T['text']}; }}
         QMainWindow, #page, QStackedWidget {{ background: {T['bg']}; }}
         QScrollArea {{ background: transparent; }}
-        #nav {{ background: {T['nav']}; }}
+        #sidebar, #sidehost {{ background: {T['nav']}; }}
+        #tile {{ background: {T['card']}; border-radius: {D.RADIUS['md']}px;
+                 border: 1px solid {T['line']}; }}
+        #tile:hover {{ border: 1px solid {T['text']}; }}
+        QPushButton#navitem {{ background: transparent; color: {T['sec']}; border: 2px solid transparent;
+            border-radius: 18px; padding: 0 14px; text-align: left; }}
+        QPushButton#navitem:hover {{ background: {T['fill']}; color: {T['text']}; }}
+        QPushButton#navitem:checked {{ background: {T['card']}; color: {T['blue']};
+            border: 1px solid {T['line']}; font-weight: 600; }}
+        QPushButton#hero {{ background: {D.INK}; color: {D.ON_DARK}; border: 2px solid transparent;
+            border-radius: 22px; padding: 0 24px; }}
+        QPushButton#hero:hover {{ background: {D.SURFACE_DEEP}; }}
         #card {{ background: {T['card']}; border-radius: {R_CARD}px;
                  border: 1px solid {T['hair']}; }}
         QPushButton#primary {{ background: {T['blue']}; color: {T['on_blue']};
@@ -5300,9 +5355,9 @@ class MainWindow(QMainWindow):
         QPushButton#secondary:hover {{ background: {T['fill']}; }}
         QPushButton#secondary:pressed {{ background: {T['hair']}; }}
         QPushButton#secondary:disabled {{ color: {T['ter']}; border-color: {T['hair']}; }}
-        QPushButton#plain {{ background: transparent; color: {T['text']};
-            border: none; border-radius: 19px; padding: 0 12px; }}
-        QPushButton#plain:hover {{ background: {T['fill']}; }}
+        QPushButton#plain {{ background: transparent; color: {T['blue']};
+            border: none; border-radius: 19px; padding: 0 10px; }}
+        QPushButton#plain:hover {{ text-decoration: underline; }}
         QPushButton#plain:disabled {{ color: {T['ter']}; }}
         QPushButton#dropdown {{ background: {T['entry']}; color: {T['text']};
             border: 1px solid {T['line']}; border-radius: {R_INPUT}px;
@@ -5353,14 +5408,26 @@ class MainWindow(QMainWindow):
     def set_page(self, index: int):
         changed = index != self.stack.currentIndex()
         self.stack.setCurrentIndex(index)
+        first = next((n for n, t in NAV_FLAT if self._nav_index(n) == index), None)
+        if not any(b.isChecked() and self._nav_index(n) == index for n, b in self.nav_buttons.items()):
+            for n, b in self.nav_buttons.items():
+                b.setChecked(n == first)
         if changed:
             fade_in(self.stack.currentWidget(), D.MOTION_MS[0])
-        self.seg_page.set_value(index)
-        self.nav_menu.set_value(PAGE_CLASSES[index].TITLE)
+
+    def _nav_index(self, name: str) -> int:
+        target = dict(NAV_FLAT)[name]
+        return START if target == "start" else [c.TITLE for c in PAGE_CLASSES].index(target)
+
+    def navigate(self, name: str):
+        """Einen Eintrag der Leiste öffnen."""
+        for n, b in self.nav_buttons.items():
+            b.setChecked(n == name)
+        self.set_page(self._nav_index(name))
 
     @property
     def page(self) -> AnalysisPage:
-        return self.pages[self.stack.currentIndex()]
+        return self.pages[min(self.stack.currentIndex(), len(self.pages) - 1)]
 
     def show_help(self):
         HelpDialog(self).exec()
@@ -5373,17 +5440,13 @@ class MainWindow(QMainWindow):
             if Qt.Key_1 <= event.key() < Qt.Key_1 + len(PAGE_CLASSES):
                 self.set_page(event.key() - Qt.Key_1)
                 return
-            if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            if event.key() in (Qt.Key_Return, Qt.Key_Enter) and self.stack.currentIndex() < START:
                 self.page.compute()
                 return
         super().keyPressEvent(event)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if hasattr(self, "nav_menu"):
-            narrow = self.width() < NAV_NARROW
-            self.seg_page.setVisible(not narrow)
-            self.nav_menu.setVisible(narrow)
         if hasattr(self, "toasts"):
             self.toasts.reposition()
 
