@@ -16,6 +16,7 @@ Deckt die Semesterwochen 1 bis 9 ab:
 | SW9 | Unbestimmtes Integral, Flächenfunktion, Hauptsatz | `rechnen/stammfunktion.py` |
 | SW10 | Integrationsregeln I: Substitution (bestimmt, unbestimmt, x = φ(t)) | `rechnen/substituieren.py` |
 | SW11 | Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen | `rechnen/partiell.py`, `rechnen/uneigentlich.py`, `rechnen/anwendungen.py` |
+| SW12 | Anwendungen: Flächeninhalt (orientiert/absolut), Volumen, Bogenlänge, Mantelfläche | `rechnen/anwendungen.py` |
 
 ## Installieren
 
@@ -171,6 +172,25 @@ zyklische Fälle wie ∫ eˣ sin x. Die Rechnung zur Arbeit im Gravitationsfeld 
 (Notiz «nicht Prüfungsstoff») ist nicht aufgenommen. `area_between` gehört auch zu SW12
 (Fläche zur x-Achse mit g = 0, orientiert gegen absolut).
 Zu SW11 gibt es keine Animation und noch keine Seite in der App (TODO: App-Seite).
+
+## Woche 12
+
+```python
+ak.area_between("sin(x)", 0, 0, "2*pi")       # Flächeninhalt 4, orientiert (.oriented) 0
+ak.rotation_volume("x", 0, 1)                  # Kegel: V = π ∫ f² dx = π/3
+ak.rotation_volume("x^2", 0, 2, "y")           # um die y-Achse: V = π ∫ x² dy = 8π
+ak.arc_length("2/3 x^(3/2)", 0, 3)             # s = ∫ √(1 + f'²) dx = 14/3
+ak.surface_area("sqrt(1-x^2)", -1, 1)          # Kugel: M = 2π ∫ f √(1 + f'²) dx = 4π
+ak.plot_rotation("x^2", 0, 2, "y")             # Schnitt durch den Rotationskörper
+```
+
+Die Folien zu SW12 nennen nur die Themen mit den Papula-Seiten (Fläche, Volumen um x- und y-Achse,
+Bogenlänge, Mantelfläche) und rechnen nichts vor; die Formeln sind die aus Papula Band 1, V.10, alle Aufgaben
+SW12.1 bis SW12.10 sind eigene Beispiele (Kegel, Kugel, Paraboloid), in `tests/` mit Geometrie nachgerechnet.
+Um die y-Achse gilt Papulas Form (Körper zwischen Kurve und y-Achse, f streng monoton, a ≥ 0). Hat
+√(1 + f'²) keine Stammfunktion (z. B. sin), gibt anakit eine Näherung aus und kennzeichnet sie.
+TODO: ich konnte die Papula-Formeln nicht im Buch gegenprüfen; falls dort eine andere Form für die
+y-Achse steht, bitte vergleichen. Keine Animation und noch keine App-Seite (TODO).
 
 ## Die Übungsaufgaben
 
