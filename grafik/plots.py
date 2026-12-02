@@ -39,7 +39,7 @@ __all__ = [
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit",
     "plot_bisection", "plot_newton", "plot_taylor", "plot_riemann", "plot_area_function",
-    "plot_substitution", "plot_improper", "plot_area_between",
+    "plot_substitution", "plot_improper", "plot_area_between", "plot_rotation",
     "has_plotly", "plotly_function", "save_html", "COLORS",
 ]
 
@@ -1754,6 +1754,53 @@ def plot_improper(f, a, b, xlim=None, dark=False):
         _style(ax, th, lo, hi, trig=fn.trig)
         ax.set_ylim(*_auto_ylim(sc, include=[0]))
         _title(ax, th, "Uneigentliches Integral: " + res.summary)
+        return _finish(fig)
+
+
+def plot_rotation(f, a, b, axis="x", arc=False, xlim=None, dark=False):
+    """
+    Rotationskörper (Folie SW12): der Graph von f auf [a, b] mit seinem Spiegelbild und dem Schnitt
+    durch den Körper (Rotation um die x- oder y-Achse). Mit arc=True nur der Graph, die Bogenlänge
+    hervorgehoben.
+    """
+    from ..rechnen.anwendungen import arc_length, rotation_volume
+    _m, plt = _plt()
+    th = _theme(dark)
+    axis = str(axis).lower()
+    expr = parse(f)
+    fa, fb = float(sp.N(sp.sympify(a))), float(sp.N(sp.sympify(b)))
+    if arc:
+        res = arc_length(expr, a, b)
+        title = f"Bogenlänge s = {float(sp.N(res.value)):.4f}"
+    else:
+        res = rotation_volume(expr, a, b, axis)
+        title = f"Rotation um die {axis}-Achse: V = {float(sp.N(res.value)):.4f}"
+    fn = _Fn(expr)
+    span = fb - fa
+    lo, hi = _xlim(xlim, None) or (fa - 0.25 * span, fb + 0.25 * span)
+    xs = np.linspace(fa, fb, 400)
+    ys = np.asarray(fn(xs), dtype=float)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.8), layout="constrained")
+        sc = _scan(fn, lo, hi)
+        if arc:
+            _draw(ax, th, sc, th["f"], lw=1.6, z=3)
+            ax.plot(xs, ys, color=th["tan"], lw=3.2, zorder=5, solid_capstyle="round")
+            yl = _auto_ylim(sc, include=[0])
+        elif axis == "x":
+            ax.fill_between(xs, -ys, ys, color=th["grid"], zorder=2, lw=0)
+            _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+            ax.plot(xs, -ys, color=th["f"], lw=2.2, ls="--", zorder=4)
+            yl = _auto_ylim(sc, include=[0, float(np.nanmin(-ys)), float(np.nanmax(-ys))])
+        else:
+            ax.fill_betweenx(ys, -xs, xs, color=th["grid"], zorder=2, lw=0)
+            ax.plot(xs, ys, color=th["f"], lw=2.2, zorder=4)
+            ax.plot(-xs, ys, color=th["f"], lw=2.2, ls="--", zorder=4)
+            lo, hi = -max(abs(fa), abs(fb)) * 1.3 - 0.1, max(abs(fa), abs(fb)) * 1.3 + 0.1
+            yl = _auto_ylim(sc, include=[0, float(np.nanmin(ys)), float(np.nanmax(ys))])
+        _style(ax, th, lo, hi, trig=fn.trig)
+        ax.set_ylim(*yl)
+        _title(ax, th, title)
         return _finish(fig)
 
 
