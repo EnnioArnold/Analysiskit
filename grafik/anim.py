@@ -41,6 +41,7 @@ import tempfile
 import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Callable
 
 from .design import ANIM_DARK, ANIM_LIGHT, FONT_DISPLAY, FONT_UI, ORBS, pick_family
@@ -60,17 +61,22 @@ QUALITIES = {
 QUALITY_ALIASES = {v[0]: k for k, v in QUALITIES.items()}
 
 SCENES = ("secant_to_tangent", "derivative_graph", "curve_analysis", "limit_approach",
-          "bisection", "newton", "taylor")
+          "bisection", "newton", "taylor", "epsilon_delta", "riemann")
 SCENE_NAMES = {"secant_to_tangent": "SecantToTangentScene",
                "derivative_graph": "DerivativeGraphScene",
                "curve_analysis": "CurveAnalysisScene",
                "limit_approach": "LimitApproachScene",
                "bisection": "BisectionScene",
                "newton": "NewtonScene",
-               "taylor": "TaylorScene"}
+               "taylor": "TaylorScene",
+               "epsilon_delta": "EpsilonDeltaScene",
+               "riemann": "RiemannScene"}
+#: Szenen in eigener Datei grafik/anim_<name>.py mit make(ctx) -> Szenenklasse.
+EXTRA_SCENES = ("epsilon_delta", "riemann")
 #: Ungefähre Zahl der Teilanimationen, für den Fortschrittsbalken.
 _EXPECTED = {"secant_to_tangent": 14, "derivative_graph": 12, "curve_analysis": 18,
-             "limit_approach": 12, "bisection": 30, "newton": 30, "taylor": 14}
+             "limit_approach": 12, "bisection": 30, "newton": 30, "taylor": 14,
+             "epsilon_delta": 14, "riemann": 12}
 
 
 @dataclass
@@ -113,7 +119,7 @@ class AnimationJob:
     Ein Rendering-Auftrag.
 
     scene   — 'secant_to_tangent' | 'derivative_graph' | 'curve_analysis' | 'limit_approach'
-              | 'taylor'
+              | 'taylor' | 'epsilon_delta' (hs = die ε) | 'riemann' (a, b; n = Start-n)
     f       — die Funktion als Text (SymPy-Schreibweise, z. B. 'x**2' oder
               'x^2 if x<1 else x-1')
     x0      — Stelle der Tangente bzw. des Grenzwerts (secant_to_tangent, limit_approach)
@@ -202,7 +208,7 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
         raise ValueError("n braucht mindestens 1 Schritt")
     if scene == "taylor" and not (isinstance(n, int) and 0 <= n <= 10):
         raise ValueError("Der Grad n muss eine ganze Zahl von 0 bis 10 sein.")
-    if scene in ("secant_to_tangent", "limit_approach", "newton", "taylor"):
+    if scene in ("secant_to_tangent", "limit_approach", "newton", "taylor", "epsilon_delta"):
         if x0 is None:
             raise ValueError(f"Für {scene} braucht es x0, die Stelle.")
         x0v = _xval(x0, "x0")[0]
@@ -225,10 +231,28 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
         if xl is None:
             pad = 0.15 * (bv - av)
             xl = (av - pad, bv + pad)
+    if scene == "riemann":
+        if a is None or b is None:
+            raise ValueError("Für riemann braucht es das Intervall a, b.")
+        av, bv = _xval(a, "a")[0], _xval(b, "b")[0]
+        if not av < bv:
+            raise ValueError("Für die Riemann-Summen muss a < b gelten.")
+        if not (isinstance(n, int) and 1 <= n <= 64):
+            raise ValueError("n (Rechtecke am Anfang) muss eine ganze Zahl von 1 bis 64 sein.")
+        import numpy as np
+        if not np.all(np.isfinite(_Fn(text)(np.linspace(av, bv, 50)))):
+            raise ValueError("f ist auf [a, b] nicht überall definiert")
+        if xl is None:
+            pad = 0.15 * (bv - av)
+            xl = (av - pad, bv + pad)
     hlist = [float(v) for v in (hs if hs is not None else (2, 1, 0.5, 0.25, 0.1))
              if float(v) != 0.0]
     if scene in ("secant_to_tangent", "limit_approach") and not hlist:
         raise ValueError("hs braucht mindestens einen Wert ungleich 0")
+    if scene == "epsilon_delta":
+        from .anim_epsilon_delta import limit_value
+        if limit_value(_Fn(text), x0v) is None:
+            raise ValueError("f hat bei x0 keinen endlichen Grenzwert")
     if scene == "secant_to_tangent":
         fn = _Fn(text)
         import numpy as np
@@ -1168,13 +1192,16 @@ def _build_scenes():
                      24, th.good, wait=0.8)
             self.wait(1.5)
 
+    ctx = SimpleNamespace(**locals())
     return {"secant_to_tangent": SecantToTangentScene,
             "derivative_graph": DerivativeGraphScene,
             "curve_analysis": CurveAnalysisScene,
             "limit_approach": LimitApproachScene,
             "bisection": BisectionScene,
             "newton": NewtonScene,
-            "taylor": TaylorScene}
+            "taylor": TaylorScene,
+            **{k: importlib.import_module(f"{__package__}.anim_{k}").make(ctx)
+               for k in EXTRA_SCENES}}
 
 
 # --------------------------------------------------------------------------
@@ -1266,7 +1293,7 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
     # Manim zählt je Animation von 0 bis 100. Für einen Balken, der nicht
     # zurückspringt, zählen wir die abgeschlossenen Animationen mit.
     expected = _EXPECTED.get(job.scene, 12) + (
-        2 * len(job.hs) if job.scene in ("secant_to_tangent", "limit_approach") else 0)
+        2 * len(job.hs) if job.scene in ("secant_to_tangent", "limit_approach", "epsilon_delta") else 0)
     log: list[str] = []
     done = last = 0
     timed_out = threading.Event()
