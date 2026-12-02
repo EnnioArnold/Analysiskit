@@ -14,6 +14,7 @@ Deckt die Semesterwochen 1 bis 9 ab:
 | SW7 | Optimierung (Zielfunktion, Nebenbedingung); Kurvendiskussion wie im Unterricht | `rechnen/optimierung.py`, `curve_sketch` in `rechnen/kurve.py` |
 | SW8 | Bestimmtes Integral: Rechtecksummen, Grenzwert der Obersumme, Faulhaber | `rechnen/integration.py` |
 | SW9 | Unbestimmtes Integral, Flächenfunktion, Hauptsatz | `rechnen/stammfunktion.py` |
+| SW10 | Integrationsregeln I: Substitution (bestimmt, unbestimmt, x = φ(t)) | `rechnen/substituieren.py` |
 
 ## Installieren
 
@@ -133,6 +134,21 @@ Auf der letzten Folie (Do It Yourself) steht bei den Lösungen »Seiten 787 – 
 vermutlich ein Tippfehler; anakit gibt es wie gedruckt wieder (`SW9.DIY`).
 Zu SW9 gibt es keine Animation: die Folien zeigen nur Formeln und Herleitungen, und die
 Zeichnung der Flächenfunktion zeigt den Zusammenhang F′ = f bereits.
+
+## Woche 10
+
+```python
+ak.substitution("x cos(x^2)", "x^2")                  # ½ sin(x²) + C
+ak.substitution("x sqrt(1+x^2)", "1+x^2", 0, 1)       # u(0) = 1, u(1) = 2, (√8 − 1)/3
+ak.substitution("e^x/(e^x+5)", "e^x+5")               # ln(eˣ + 5) + C
+ak.substitution_inverse("sqrt(1-x^2)", "sin(t)", 0, 1, (0, "pi/2"))   # Viertelkreis: π/4
+ak.plot_substitution("x sqrt(1+x^2)", "1+x^2", 0, 1)  # f(x) und h(u) mit gleicher Fläche
+```
+
+Aufgaben SW10.1 bis SW10.5 sind die Beispiele der Folien, SW10.6 bis SW10.9 stammen aus den
+Notizen aus dem Unterricht (u = x² + 1, sin(2x + 3), sin⁵(2x)cos(2x), cos x/(1 + 4 sin² x)).
+Das Modul heisst `substituieren` (nicht `substitution`, sonst überschreibt der Alias die Funktion).
+Zu SW10 gibt es keine Animation und noch keine Seite in der App (TODO: App-Seite).
 
 ## Die Übungsaufgaben
 
