@@ -39,6 +39,7 @@ __all__ = [
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit",
     "plot_bisection", "plot_newton", "plot_taylor", "plot_riemann", "plot_area_function",
+    "plot_substitution",
     "has_plotly", "plotly_function", "save_html", "COLORS",
 ]
 
@@ -1655,6 +1656,36 @@ def plot_area_function(f, a, b=None, xlim=None, dark=False):
         axes[1].axvline(fb, color=th["muted"], lw=0.9, ls="--", zorder=1)
         _title(axes[0], th, f"f: Fläche von {fa:g} bis {fb:g}")
         _title(axes[1], th, f"Flächenfunktion F: F({fb:g}) = {val:.4f}")
+        return _finish(fig)
+
+
+def plot_substitution(f, u, a, b, xlim=None, dark=False):
+    """
+    Substitution (Folie SW10, Seite 6 und 7): oben f(x) mit der Fläche von a bis b,
+    unten der Integrand h(u) auf [u(a), u(b)]. Beide Flächen sind gleich gross.
+    """
+    from ..rechnen.substituieren import substitution
+    _m, plt = _plt()
+    th = _theme(dark)
+    res = substitution(f, u, a, b)
+    ua, ub = (float(sp.N(v)) for v in res.limits_u)
+    fa, fb = float(sp.N(res.a)), float(sp.N(res.b))
+    fn, hn = _Fn(res.f), _Fn(res.integrand_u.subs(sp.Symbol("u", real=True), X_SYMBOL))
+    panels = ((fn, fa, fb, "x", f"f(x): Fläche von {fa:g} bis {fb:g}"),
+              (hn, ua, ub, "u", f"h(u): Fläche von u = {ua:g} bis {ub:g} (gleich gross)"))
+    with plt.rc_context(th["rc"]):
+        fig, axes = plt.subplots(2, 1, figsize=(7.4, 6.6), layout="constrained")
+        for ax, (g, lo_, hi_, name, title) in zip(axes, panels):
+            lo_, hi_ = min(lo_, hi_), max(lo_, hi_)
+            span = (hi_ - lo_) or 1.0
+            lo, hi = (_xlim(xlim, None) if g is fn else None) or (lo_ - 0.3 * span, hi_ + 0.3 * span)
+            sc = _scan(g, lo, hi)
+            _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+            _style(ax, th, lo, hi, trig=g.trig, xlabel=name, ylabel="y")
+            ax.set_ylim(*_auto_ylim(sc, include=[0]))
+            xs = np.linspace(lo_, hi_, 400)
+            ax.fill_between(xs, 0, g(xs), color=th["grid"], zorder=2, lw=0)
+            _title(ax, th, title)
         return _finish(fig)
 
 
