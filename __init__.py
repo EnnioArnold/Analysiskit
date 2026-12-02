@@ -44,6 +44,9 @@ Kurzübersicht
     area_function("2x", 0, 1)            # SW9: Fₐ(x) = x², F₁ − F₂ = const.
     antiderivative("x^2")                # SW9: ∫ f dx = x³/3 + C
 
+    substitution("x cos(x^2)", "x^2")    # SW10: u = x², ∫ = ½ sin(x²) + C
+    substitution_inverse("sqrt(1-x^2)", "sin(t)", 0, 1, (0, "pi/2"))   # SW10: π/4
+
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf Dezimalzahlen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
 Abgabe, `.figure()` die passende Zeichnung.
@@ -83,10 +86,11 @@ from .rechnen.integration import (DefiniteIntegralResult, FaulhaberResult,
 from .rechnen.stammfunktion import (AntiderivativeResult, AreaFunctionResult,
                     FundamentalTheoremResult, IntegralPropertiesResult, antiderivative,
                     area_function, fundamental_theorem, integral_properties)
+from .rechnen.substituieren import (SubstitutionResult, substitution, substitution_inverse)
 from .grafik.plots import (has_plotly, plot_area_function, plot_bisection, plot_curve, plot_derivative,
                     plot_function, plot_limit, plot_newton, plot_riemann, plot_secant,
-                    plot_secants_to_tangent, plot_tangent, plot_taylor,
-                    plotly_function)
+                    plot_secants_to_tangent, plot_substitution, plot_tangent,
+                    plot_taylor, plotly_function)
 
 # Die Module liegen in Unterordnern; die alten Namen (anakit.core, anakit.anim,
 # anakit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -98,6 +102,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("reihen", "rechnen.reihen"), ("optimierung", "rechnen.optimierung"),
                       ("integration", "rechnen.integration"),
                       ("stammfunktion", "rechnen.stammfunktion"),
+                      ("substituieren", "rechnen.substituieren"),
                       ("plots", "grafik.plots"), ("anim", "grafik.anim"), ("design", "grafik.design"),
                       ("exercises", "aufgaben.exercises"), ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -135,10 +140,13 @@ __all__ = [
     "rectangle_sums", "integral_by_limit", "faulhaber", "definite_integral",
     # SW9 Unbestimmtes Integral und Hauptsatz
     "integral_properties", "area_function", "antiderivative", "fundamental_theorem",
+    # SW10 Substitution
+    "substitution", "substitution_inverse",
     # Zeichnen
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit", "plot_bisection", "plot_newton",
-    "plot_taylor", "plot_riemann", "plot_area_function", "plotly_function", "has_plotly",
+    "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution",
+    "plotly_function", "has_plotly",
 ]
 
 
@@ -169,11 +177,14 @@ def info() -> str:
         "  rectangle_sums, integral_by_limit, faulhaber, definite_integral",
         "SW9 Unbestimmtes Integral und Hauptsatz:",
         "  integral_properties, area_function, antiderivative, fundamental_theorem",
+        "SW10 Substitution:",
+        "  substitution (u = g(x), Grenzen mitsubstituieren), substitution_inverse (x = φ(t))",
         "",
         "Zeichnen:",
         "  plot_function, plot_secant, plot_secants_to_tangent, plot_tangent,",
         "  plot_derivative, plot_curve, plot_limit,",
-        "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function",
+        "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function,",
+        "  plot_substitution",
         f"  Plotly für Interaktives: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex(), .show(), .figure().",
