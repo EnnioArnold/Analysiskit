@@ -15,6 +15,7 @@ Deckt die Semesterwochen 1 bis 9 ab:
 | SW8 | Bestimmtes Integral: Rechtecksummen, Grenzwert der Obersumme, Faulhaber | `rechnen/integration.py` |
 | SW9 | Unbestimmtes Integral, Flächenfunktion, Hauptsatz | `rechnen/stammfunktion.py` |
 | SW10 | Integrationsregeln I: Substitution (bestimmt, unbestimmt, x = φ(t)) | `rechnen/substituieren.py` |
+| SW11 | Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen | `rechnen/partiell.py`, `rechnen/uneigentlich.py`, `rechnen/anwendungen.py` |
 
 ## Installieren
 
@@ -149,6 +150,27 @@ Aufgaben SW10.1 bis SW10.5 sind die Beispiele der Folien, SW10.6 bis SW10.9 stam
 Notizen aus dem Unterricht (u = x² + 1, sin(2x + 3), sin⁵(2x)cos(2x), cos x/(1 + 4 sin² x)).
 Das Modul heisst `substituieren` (nicht `substitution`, sonst überschreibt der Alias die Funktion).
 Zu SW10 gibt es keine Animation und noch keine Seite in der App (TODO: App-Seite).
+
+## Woche 11
+
+```python
+ak.by_parts("x e^x")                       # (x − 1)eˣ + C, mit Probe
+ak.by_parts("x^2 cos(x)")                  # zwei Durchgänge: (x² − 2) sin x + 2x cos x + C
+ak.by_parts_cycle("cos(x)^2")              # Sackgasse mit Ausweg: ½ (x + sin x cos x)
+ak.by_parts("ln(x)", a=1, b=5)             # Rechentrick ·1: 5 ln 5 − 4
+ak.parts_recursion(3)                      # Iₙ = xⁿeˣ − n·Iₙ₋₁, I₃ = (x³ − 3x² + 6x − 6)eˣ
+ak.improper_integral("1/x^3", 1, "oo")     # konvergent, 1/2   (1/x: divergent)
+ak.improper_integral("1/sqrt(1-x)", 0, 1)  # Polstelle an der Grenze, 2
+ak.area_between("x^3-4x", "x^2+2x")        # Schnittpunkte −2, 0, 3; A = 253/12
+ak.plot_improper("1/x^3", 1, "oo"); ak.plot_area_between("x^3-4x", "x^2+2x")
+```
+
+SW11.1 bis SW11.10 sind die Beispiele der Folien, SW11.11 (∫ von −∞ bis 1 von x² eˣ = e) stammt aus
+den Notizen. Nicht umgesetzt (TODO): Polstelle im Innern des Intervalls, Pole an beiden Grenzen,
+zyklische Fälle wie ∫ eˣ sin x. Die Rechnung zur Arbeit im Gravitationsfeld in den Notizen
+(Notiz «nicht Prüfungsstoff») ist nicht aufgenommen. `area_between` gehört auch zu SW12
+(Fläche zur x-Achse mit g = 0, orientiert gegen absolut).
+Zu SW11 gibt es keine Animation und noch keine Seite in der App (TODO: App-Seite).
 
 ## Die Übungsaufgaben
 
