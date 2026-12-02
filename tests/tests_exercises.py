@@ -45,7 +45,7 @@ for key, ex in EXERCISES.items():
     check(ex.title and ex.task, f"{key}: Titel oder Aufgabentext fehlt")
     repr(ex)
     check(isinstance(ex._repr_html_(), str), f"{key}: _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11"):
     l = liste(w)
     check(len(l) >= 5, f"{w}: zu wenige Einträge")
     check(all(k.startswith(w + ".") for k in l), f"{w}: fremde Schlüssel")
@@ -82,7 +82,8 @@ for k in ("SW1.1", "SW1.3", "SW1.4", "SW1.5a", "SW1.5b", "SW1.6a", "SW1.6b", "SW
           "SW8.1", "SW8.2", "SW8.3", "SW8.4", "SW8.5",
           "SW9.1", "SW9.2", "SW9.3", "SW9.4", "SW9.5", "SW9.6",
           "SW10.1", "SW10.2a", "SW10.2b", "SW10.3", "SW10.4", "SW10.5", "SW10.6", "SW10.7",
-          "SW10.8", "SW10.9"):
+          "SW10.8", "SW10.9", "SW11.1", "SW11.2", "SW11.3", "SW11.4", "SW11.5", "SW11.6",
+          "SW11.7", "SW11.8", "SW11.9", "SW11.10", "SW11.11"):
     check(k in EXERCISES, f"Pflichtaufgabe {k} fehlt")
 
 # Leseliste
@@ -114,7 +115,7 @@ for key, res in alle.items():
     check(getattr(res, "steps", None), f"{key}: Ergebnis ohne Schritte")
     repr(res)
     check(isinstance(res._repr_html_(), str), f"{key}: Ergebnis _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11"):
     check(set(loese_alle(w)) == {k for k in rechen if k.startswith(w + ".")}, f"loese_alle({w})")
 
 # --------------------------------------------------------------------------
@@ -415,6 +416,18 @@ check(gleich(val("SW10.4").F, sp.log(sp.exp(x) + 5)), "SW10.4: ln(eˣ+5)")
 check(gleich(val("SW10.5").value, sp.pi / 4), "SW10.5: π/4")
 check(val("SW10.6").value == 78 and val("SW10.8").value == sp.Rational(1, 96), "SW10.6/10.8: 78 und 1/96")
 check(gleich(val("SW10.9").value, sp.pi / 6), "SW10.9: π/6")
+
+# SW11: Folien (Beispiele) und Notizen
+check(gleich(val("SW11.1").F, (x - 1) * sp.exp(x)), "SW11.1: (x − 1)eˣ")
+check(gleich(val("SW11.2").F, (x ** 2 - 2) * sp.sin(x) + 2 * x * sp.cos(x)), "SW11.2: x² cos x")
+check(gleich(val("SW11.3").F, (x + sp.sin(x) * sp.cos(x)) / 2), "SW11.3: cos²")
+check(gleich(val("SW11.4").F, x * (sp.log(x) - 1)), "SW11.4: x(ln x − 1)")
+check(gleich(val("SW11.5").value, 5 * sp.log(5) - 4), "SW11.5: 5 ln 5 − 4")
+check(gleich(val("SW11.6").values[3], (x ** 3 - 3 * x ** 2 + 6 * x - 6) * sp.exp(x)), "SW11.6: I₃")
+check(val("SW11.7").value == sp.Rational(1, 2) and val("SW11.7").converges, "SW11.7: 1/2")
+check(val("SW11.8").value == sp.oo and not val("SW11.8").converges, "SW11.8: divergent")
+check(val("SW11.9").value == 2 and val("SW11.11").value == sp.E, "SW11.9/11.11: 2 und e")
+check(val("SW11.10").area == sp.Rational(253, 12), "SW11.10: 253/12")
 
 print()
 if FAILS:

@@ -34,7 +34,8 @@ Beispiele: alle Aufgaben dieser Woche sind eigene Beispiele und in tests/
 nachgerechnet.
 
 SW10 (Substitution) stützt sich auf die Folien (Beispiele 1 bis 5) und die Notizen aus dem
-Unterricht (SW10.6 bis SW10.9).
+Unterricht (SW10.6 bis SW10.9). SW11 (partielle Integration, uneigentliche Integrale, Fläche
+zwischen zwei Funktionen) stützt sich auf die Folien (SW11.1 bis SW11.10) und die Notizen (SW11.11).
 """
 
 from __future__ import annotations
@@ -636,6 +637,64 @@ _ex("SW10.9", "Notizen: ∫₀^{π/3} cos x/(1 + 4 sin² x) dx",
     "Notizen: Integrationstafel ∫ 1/(1 + 4u²) du = ½ arctan(2u); u(π/3) = √3/2; Ergebnis π/6.")
 
 
+# -- Semesterwoche 11: Partielle Integration, uneigentliche Integrale ----------
+
+_ex("SW11.1", "Partielle Integration: ∫ x eˣ dx",
+    "Mit u = x und v' = eˣ lösen und die Probe durch Ableiten machen.",
+    {"f": "x e^x"}, "by_parts",
+    "Folie 6: (x − 1) eˣ + C.")
+
+_ex("SW11.2", "Mehrfache Anwendung: ∫ x² cos x dx",
+    "Zweimal partiell integrieren (u₁ = x², u₂ = 2x).",
+    {"f": "x^2 cos(x)"}, "by_parts",
+    "Folie 7: (x² − 2) sin x + 2x cos x + C.")
+
+_ex("SW11.3", "Sackgasse mit Ausweg: ∫ cos²(x) dx",
+    "Partiell integrieren, mit sin² + cos² = 1 auf I zurückführen und nach I auflösen.",
+    {"f": "cos(x)^2"}, "by_parts_cycle",
+    "Folie 8: I = ½ (x + sin x cos x) + C.")
+
+_ex("SW11.4", "Rechentrick: ∫ ln x dx",
+    "ln(x) als ln(x)·1 schreiben und partiell integrieren.",
+    {"f": "ln(x)"}, "by_parts",
+    "Folie 9: x ln x − x + C = x (ln x − 1) + C.")
+
+_ex("SW11.5", "Bestimmtes Integral: ∫₁⁵ ln x dx",
+    "Wie SW11.4, mit den Grenzen 1 und 5.",
+    {"f": "ln(x)", "kwargs": {"a": "1", "b": "5"}}, "by_parts",
+    "Folie 10: 5 ln 5 − 4.")
+
+_ex("SW11.6", "Rekursionsformel: Iₙ = ∫ xⁿ eˣ dx",
+    "Iₙ = xⁿ eˣ − n·Iₙ₋₁ herleiten und I₁ bis I₃ ausrechnen.",
+    {"n": 3}, "parts_recursion",
+    "Folie 11: I₃ = (x³ − 3x² + 6x − 6) eˣ + C.")
+
+_ex("SW11.7", "Uneigentliches Integral, konvergent: ∫₁^∞ 1/x³ dx",
+    "Obere Grenze durch b ersetzen und b → ∞.",
+    {"f": "1/x^3", "a": "1", "b": "oo"}, "improper_integral",
+    "Folie 14: I_b = ½ (1 − 1/b²) → 1/2.")
+
+_ex("SW11.8", "Uneigentliches Integral, divergent: ∫₁^∞ 1/x dx",
+    "Obere Grenze durch b ersetzen und b → ∞.",
+    {"f": "1/x", "a": "1", "b": "oo"}, "improper_integral",
+    "Folie 15: I_b = ln b → ∞, das Integral divergiert.")
+
+_ex("SW11.9", "Polstelle an der Grenze: ∫₀¹ 1/√(1 − x) dx",
+    "Obere Grenze durch t ersetzen, t → 1⁻.",
+    {"f": "1/sqrt(1-x)", "a": "0", "b": "1"}, "improper_integral",
+    "Folie 16: I_t = 2 (1 − √(1 − t)) → 2; auch in den Notizen.")
+
+_ex("SW11.10", "Fläche zwischen f(x) = x³ − 4x und g(x) = x² + 2x",
+    "Schnittpunkte bestimmen und die eingeschlossene Fläche berechnen («oben minus unten»).",
+    {"f": "x^3-4x", "g": "x^2+2x"}, "area_between",
+    "Folie 18: Schnittpunkte −2, 0, 3; A = 16/3 + 63/4 = 253/12.")
+
+_ex("SW11.11", "Notizen: ∫ von −∞ bis 1 von x² eˣ dx",
+    "Zweimal partiell integrieren, dann a → −∞ (Stammfunktion (x² − 2x + 2) eˣ).",
+    {"f": "x^2 e^x", "a": "-oo", "b": "1"}, "improper_integral",
+    "Notizen aus dem Unterricht: (1 − 2 + 2)·e − 0 = e.")
+
+
 # -- Do It Yourself: Verweise ohne Lösung --------------------------------------
 
 def _diy(key, theorie, uebungen):
@@ -764,6 +823,22 @@ _diy("SW10.DIY", [
     "Aufgaben 2) und 3) — Seite 562 (14. Aufl.), 574 (16. Aufl.); Lösungen Seite 791 (14. Aufl.), 805 (16. Aufl.)",
 ])
 
+_diy("SW11.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 8.2 (Partielle Integration) — Seiten 462 – 468 (14. Aufl.), "
+    "474 – 480 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 9 (Uneigentliche Integrale) — Seiten 487 – 495 (14. Aufl.), "
+    "499 – 507 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.2.2 (Flächeninhalt zwischen zwei Kurven) — Seiten 506 – 512 "
+    "(14. Aufl.), 518 – 524 (16. Aufl.)",
+], [
+    "Zu Abschnitt 8: drei selbstgewählte Aufgaben aus 5 a) – 5 f) — Seite 562 (14. Aufl.), 574 (16. Aufl.); "
+    "Lösungen Seiten 792 ff. (14. Aufl.), 806 ff. (16. Aufl.)",
+    "Zu Abschnitt 9: Aufgaben 1 a) – 1 c), 4 a) und 4 b) — Seiten 564 – 565 (14. Aufl.), 576 – 577 (16. Aufl.); "
+    "Lösungen Seiten 798 ff. (14. Aufl.), 812 ff. (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 6) und 7) — Seiten 565 – 566 (14. Aufl.), 577 – 578 (16. Aufl.); "
+    "Lösungen Seiten 800 ff. (14. Aufl.), 814 – 815 (16. Aufl.)",
+])
+
 _diy("SW9.DIY", [
     "Papula Band 1, Kapitel V, Abschnitte 3 – 4 (Unbestimmtes Integral, Hauptsatz) — Seiten 436 – 445 "
     "(14. Aufl.), 448 – 456 (16. Aufl.)",
@@ -883,10 +958,11 @@ class TripleProductResult(Result):
 def _lookup():
     """Alle Verfahren, die als `method` vorkommen dürfen."""
     from ..rechnen import (analysis, derivative, integration, kurve, limits, numerik, optimierung,
-                           reihen, stammfunktion, steigung, substituieren)
+                           reihen, stammfunktion, steigung, substituieren, partiell, uneigentlich,
+                           anwendungen)
     table = {}
     for mod in (steigung, limits, derivative, analysis, numerik, kurve, reihen, optimierung,
-                integration, stammfunktion, substituieren):
+                integration, stammfunktion, substituieren, partiell, uneigentlich, anwendungen):
         for name in dir(mod):
             if not name.startswith("_") and callable(getattr(mod, name)):
                 table[name] = getattr(mod, name)
@@ -937,6 +1013,11 @@ _ARGS: dict[str, list[str]] = {
     "area_function": ["f", "a"],
     "antiderivative": ["f"],
     "fundamental_theorem": ["f", "a", "b"],
+    "by_parts": ["f"],
+    "by_parts_cycle": ["f"],
+    "parts_recursion": ["n"],
+    "improper_integral": ["f", "a", "b"],
+    "area_between": ["f", "g"],
     "substitution": ["f", "u"],
     "substitution_inverse": ["f", "x_of_t", "a", "b", "t_limits"],
     "triple_product": [],
