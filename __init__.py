@@ -2,11 +2,12 @@
 """
 anakit — Grundlagen der Analysis mit nachvollziehbarem Rechenweg.
 
-Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 9: Sekanten und
+Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 12: Sekanten und
 Tangenten, Grenzwert und Stetigkeit, Ableitungsregeln, Monotonie und
 Extrema, Numerik, höhere Ableitungen und Taylor, Optimierung, bestimmtes
-Integral, Stammfunktion und Hauptsatz). Alles rechnet exakt (SymPy) und zeigt jeden Schritt so, wie er in
-der Prüfung auf dem Papier stünde.
+Integral, Stammfunktion und Hauptsatz, Substitution, partielle Integration, uneigentliche
+Integrale, Anwendungen der Integralrechnung). Alles rechnet exakt (SymPy) und zeigt jeden
+Schritt so, wie er in der Prüfung auf dem Papier stünde.
 
 Kurzübersicht
 -------------
@@ -52,6 +53,10 @@ Kurzübersicht
     improper_integral("1/x^3", 1, "oo")  # SW11: konvergent, 1/2
     area_between("x^3-4x", "x^2+2x")     # SW11: A = 253/12
 
+    rotation_volume("x", 0, 1)           # SW12: Kegel, V = π ∫ f² dx = π/3
+    arc_length("x", 0, 1)                # SW12: s = ∫ √(1 + f'²) dx = √2
+    surface_area("x", 0, 1)              # SW12: M = 2π ∫ f √(1 + f'²) dx = π√2
+
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf Dezimalzahlen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
 Abgabe, `.figure()` die passende Zeichnung.
@@ -95,9 +100,11 @@ from .rechnen.substituieren import (SubstitutionResult, substitution, substituti
 from .rechnen.partiell import (PartsCycleResult, PartsRecursionResult, PartsResult, by_parts,
                     by_parts_cycle, parts_recursion)
 from .rechnen.uneigentlich import ImproperIntegralResult, improper_integral
-from .rechnen.anwendungen import AreaBetweenResult, area_between
+from .rechnen.anwendungen import (AreaBetweenResult, ArcLengthResult, RotationVolumeResult,
+                    SurfaceAreaResult, area_between, arc_length, rotation_volume,
+                    surface_area)
 from .grafik.plots import (has_plotly, plot_area_between, plot_area_function, plot_bisection, plot_curve, plot_derivative,
-                    plot_function, plot_improper, plot_limit, plot_newton, plot_riemann, plot_secant,
+                    plot_function, plot_improper, plot_limit, plot_newton, plot_riemann, plot_rotation, plot_secant,
                     plot_secants_to_tangent, plot_substitution, plot_tangent,
                     plot_taylor, plotly_function)
 
@@ -154,11 +161,13 @@ __all__ = [
     "substitution", "substitution_inverse",
     # SW11 Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen
     "by_parts", "by_parts_cycle", "parts_recursion", "improper_integral", "area_between",
+    # SW12 Anwendungen: Rotationskörper, Bogenlänge
+    "rotation_volume", "arc_length", "surface_area",
     # Zeichnen
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit", "plot_bisection", "plot_newton",
     "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution", "plot_improper", "plot_area_between",
-    "plotly_function", "has_plotly",
+    "plot_rotation", "plotly_function", "has_plotly",
 ]
 
 
@@ -193,12 +202,14 @@ def info() -> str:
         "  substitution (u = g(x), Grenzen mitsubstituieren), substitution_inverse (x = φ(t))",
         "SW11 Partielle Integration, uneigentliche Integrale:",
         "  by_parts, by_parts_cycle, parts_recursion, improper_integral, area_between",
+        "SW12 Anwendungen der Integralrechnung:",
+        "  area_between (Fläche, orientiert gegen absolut), rotation_volume, arc_length, surface_area",
         "",
         "Zeichnen:",
         "  plot_function, plot_secant, plot_secants_to_tangent, plot_tangent,",
         "  plot_derivative, plot_curve, plot_limit,",
         "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function,",
-        "  plot_substitution, plot_improper, plot_area_between",
+        "  plot_substitution, plot_improper, plot_area_between, plot_rotation",
         f"  Plotly für Interaktives: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex(), .show(), .figure().",
