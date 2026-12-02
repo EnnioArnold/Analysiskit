@@ -32,6 +32,9 @@ Ausblick). Was nicht auf den Folien steht, trägt „(eigenes Beispiel)“ im Ti
 SW9 (Unbestimmtes Integral, Hauptsatz) hat auf den Folien keine ausgerechneten
 Beispiele: alle Aufgaben dieser Woche sind eigene Beispiele und in tests/
 nachgerechnet.
+
+SW10 (Substitution) stützt sich auf die Folien (Beispiele 1 bis 5) und die Notizen aus dem
+Unterricht (SW10.6 bis SW10.9).
 """
 
 from __future__ import annotations
@@ -579,6 +582,59 @@ _ex("SW9.6", "Hauptsatz: ∫ sin x dx von 0 bis π (eigenes Beispiel)",
     {"f": "sin(x)", "a": "0", "b": "pi"}, "fundamental_theorem",
     "Folie 11: F = −cos x, F(π) − F(0) = 1 − (−1) = 2.")
 
+# -- Semesterwoche 10: Substitution --------------------------------------------
+
+_ex("SW10.1", "Einführung: ∫ x cos(x²) dx",
+    "Das unbestimmte Integral mit u = x² lösen.",
+    {"f": "x cos(x^2)", "u": "x^2"}, "substitution",
+    "Folie 5: u' = 2x, x dx = ½ du, Ergebnis ½ sin(x²) + C.")
+
+_ex("SW10.2a", "Bestimmtes Integral: ∫₀¹ x √(1 + x²) dx",
+    "Mit u = 1 + x² lösen und die Grenzen mitsubstituieren.",
+    {"f": "x sqrt(1+x^2)", "u": "1+x^2", "kwargs": {"a": "0", "b": "1"}}, "substitution",
+    "Folie 6: u(0) = 1, u(1) = 2, Ergebnis (√8 − 1)/3.")
+
+_ex("SW10.2b", "Unbestimmtes Integral: ∫ x √(1 + x²) dx",
+    "Mit u = 1 + x² lösen und rücksubstituieren.",
+    {"f": "x sqrt(1+x^2)", "u": "1+x^2"}, "substitution",
+    "Folie 7: ⅓ √(1 + x²)³ + C.")
+
+_ex("SW10.3", "∫ (2x − 3)⁶ dx",
+    "Mit u = 2x − 3 lösen.",
+    {"f": "(2x-3)^6", "u": "2x-3"}, "substitution",
+    "Folie 8: dx = ½ du, Ergebnis (2x − 3)⁷/14 + C.")
+
+_ex("SW10.4", "∫ eˣ/(eˣ + 5) dx",
+    "Mit u = eˣ + 5 lösen.",
+    {"f": "e^x/(e^x+5)", "u": "e^x+5"}, "substitution",
+    "Folie 9: eˣ dx = du, ∫ 1/u du = ln|u| + C = ln(eˣ + 5) + C.")
+
+_ex("SW10.5", "Viertelkreis: ∫₀¹ √(1 − x²) dx",
+    "Mit x = sin t lösen (t(0) = 0, t(1) = π/2) und den Wert deuten.",
+    {"f": "sqrt(1-x^2)", "x_of_t": "sin(t)", "a": "0", "b": "1", "t_limits": ("0", "pi/2")},
+    "substitution_inverse",
+    "Folie 10: 2 cos² t = 1 + (sin t cos t)', Ergebnis π/4 (Viertel der Kreisfläche).")
+
+_ex("SW10.6", "Notizen: ∫₀² x (x² + 1)³ dx",
+    "Mit u = x² + 1 lösen; u(0) = 1, u(2) = 5.",
+    {"f": "x(x^2+1)^3", "u": "x^2+1", "kwargs": {"a": "0", "b": "2"}}, "substitution",
+    "Notizen aus dem Unterricht: [u⁴/8] von 1 bis 5 = 625/8 − 1/8 = 78.")
+
+_ex("SW10.7", "Notizen: ∫ sin(2x + 3) dx",
+    "Mit u = 2x + 3 lösen.",
+    {"f": "sin(2x+3)", "u": "2x+3"}, "substitution",
+    "Notizen: du = 2 dx, Ergebnis −½ cos(2x + 3) + C.")
+
+_ex("SW10.8", "Notizen: ∫₀^{π/8} sin⁵(2x) cos(2x) dx",
+    "Mit u = sin(2x) lösen und die Grenzen mitsubstituieren.",
+    {"f": "sin(2x)^5 cos(2x)", "u": "sin(2x)", "kwargs": {"a": "0", "b": "pi/8"}}, "substitution",
+    "Notizen: du = 2 cos(2x) dx, [u⁶/12] von 0 bis √2/2 = 1/96.")
+
+_ex("SW10.9", "Notizen: ∫₀^{π/3} cos x/(1 + 4 sin² x) dx",
+    "Mit u = sin x lösen; beide Wege zeigen (Grenzen substituieren oder rücksubstituieren).",
+    {"f": "cos(x)/(1+4sin(x)^2)", "u": "sin(x)", "kwargs": {"a": "0", "b": "pi/3"}}, "substitution",
+    "Notizen: Integrationstafel ∫ 1/(1 + 4u²) du = ½ arctan(2u); u(π/3) = √3/2; Ergebnis π/6.")
+
 
 # -- Do It Yourself: Verweise ohne Lösung --------------------------------------
 
@@ -697,6 +753,15 @@ _diy("SW8.DIY", [
     "571 (16. Aufl.); Lösungen Seite 787 (14. Aufl.), 801 (16. Aufl.)",
     "Papula Band 1, Kapitel V, zu Abschnitt 1 bis 7: Aufgaben 3 a), b) und f) — Seite 560 (14. Aufl.), "
     "572 (16. Aufl.); Lösungen Seite 787 – 788 (14. Aufl.), 810 – 802 (16. Aufl.)",
+])
+
+_diy("SW10.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 8 (Integrationsregeln, Substitution) — Seiten 453 – 461 (14. Aufl.), "
+    "465 – 473 (16. Aufl.)",
+], [
+    "Drei selbstgewählte Aufgaben aus 1 a) – 1 o) — Seite 562 (14. Aufl.), 574 (16. Aufl.); "
+    "Lösungen Seiten 789 ff. (14. Aufl.), 803 ff. (16. Aufl.)",
+    "Aufgaben 2) und 3) — Seite 562 (14. Aufl.), 574 (16. Aufl.); Lösungen Seite 791 (14. Aufl.), 805 (16. Aufl.)",
 ])
 
 _diy("SW9.DIY", [
@@ -818,10 +883,10 @@ class TripleProductResult(Result):
 def _lookup():
     """Alle Verfahren, die als `method` vorkommen dürfen."""
     from ..rechnen import (analysis, derivative, integration, kurve, limits, numerik, optimierung,
-                           reihen, stammfunktion, steigung)
+                           reihen, stammfunktion, steigung, substituieren)
     table = {}
     for mod in (steigung, limits, derivative, analysis, numerik, kurve, reihen, optimierung,
-                integration, stammfunktion):
+                integration, stammfunktion, substituieren):
         for name in dir(mod):
             if not name.startswith("_") and callable(getattr(mod, name)):
                 table[name] = getattr(mod, name)
@@ -872,6 +937,8 @@ _ARGS: dict[str, list[str]] = {
     "area_function": ["f", "a"],
     "antiderivative": ["f"],
     "fundamental_theorem": ["f", "a", "b"],
+    "substitution": ["f", "u"],
+    "substitution_inverse": ["f", "x_of_t", "a", "b", "t_limits"],
     "triple_product": [],
 }
 
