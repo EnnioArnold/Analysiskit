@@ -32,6 +32,12 @@ Ausblick). Was nicht auf den Folien steht, trägt „(eigenes Beispiel)“ im Ti
 SW9 (Unbestimmtes Integral, Hauptsatz) hat auf den Folien keine ausgerechneten
 Beispiele: alle Aufgaben dieser Woche sind eigene Beispiele und in tests/
 nachgerechnet.
+
+SW10 (Substitution) stützt sich auf die Folien (Beispiele 1 bis 5) und die Notizen aus dem
+Unterricht (SW10.6 bis SW10.9). SW11 (partielle Integration, uneigentliche Integrale, Fläche
+zwischen zwei Funktionen) stützt sich auf die Folien (SW11.1 bis SW11.10) und die Notizen (SW11.11).
+SW12 (Flächeninhalt, Rotationskörper, Bogenlänge, Mantelfläche): die Folien nennen nur Themen und
+Papula-Seiten, alle Aufgaben sind eigene Beispiele und in tests/ nachgerechnet.
 """
 
 from __future__ import annotations
@@ -579,6 +585,171 @@ _ex("SW9.6", "Hauptsatz: ∫ sin x dx von 0 bis π (eigenes Beispiel)",
     {"f": "sin(x)", "a": "0", "b": "pi"}, "fundamental_theorem",
     "Folie 11: F = −cos x, F(π) − F(0) = 1 − (−1) = 2.")
 
+# -- Semesterwoche 10: Substitution --------------------------------------------
+
+_ex("SW10.1", "Einführung: ∫ x cos(x²) dx",
+    "Das unbestimmte Integral mit u = x² lösen.",
+    {"f": "x cos(x^2)", "u": "x^2"}, "substitution",
+    "Folie 5: u' = 2x, x dx = ½ du, Ergebnis ½ sin(x²) + C.")
+
+_ex("SW10.2a", "Bestimmtes Integral: ∫₀¹ x √(1 + x²) dx",
+    "Mit u = 1 + x² lösen und die Grenzen mitsubstituieren.",
+    {"f": "x sqrt(1+x^2)", "u": "1+x^2", "kwargs": {"a": "0", "b": "1"}}, "substitution",
+    "Folie 6: u(0) = 1, u(1) = 2, Ergebnis (√8 − 1)/3.")
+
+_ex("SW10.2b", "Unbestimmtes Integral: ∫ x √(1 + x²) dx",
+    "Mit u = 1 + x² lösen und rücksubstituieren.",
+    {"f": "x sqrt(1+x^2)", "u": "1+x^2"}, "substitution",
+    "Folie 7: ⅓ √(1 + x²)³ + C.")
+
+_ex("SW10.3", "∫ (2x − 3)⁶ dx",
+    "Mit u = 2x − 3 lösen.",
+    {"f": "(2x-3)^6", "u": "2x-3"}, "substitution",
+    "Folie 8: dx = ½ du, Ergebnis (2x − 3)⁷/14 + C.")
+
+_ex("SW10.4", "∫ eˣ/(eˣ + 5) dx",
+    "Mit u = eˣ + 5 lösen.",
+    {"f": "e^x/(e^x+5)", "u": "e^x+5"}, "substitution",
+    "Folie 9: eˣ dx = du, ∫ 1/u du = ln|u| + C = ln(eˣ + 5) + C.")
+
+_ex("SW10.5", "Viertelkreis: ∫₀¹ √(1 − x²) dx",
+    "Mit x = sin t lösen (t(0) = 0, t(1) = π/2) und den Wert deuten.",
+    {"f": "sqrt(1-x^2)", "x_of_t": "sin(t)", "a": "0", "b": "1", "t_limits": ("0", "pi/2")},
+    "substitution_inverse",
+    "Folie 10: 2 cos² t = 1 + (sin t cos t)', Ergebnis π/4 (Viertel der Kreisfläche).")
+
+_ex("SW10.6", "Notizen: ∫₀² x (x² + 1)³ dx",
+    "Mit u = x² + 1 lösen; u(0) = 1, u(2) = 5.",
+    {"f": "x(x^2+1)^3", "u": "x^2+1", "kwargs": {"a": "0", "b": "2"}}, "substitution",
+    "Notizen aus dem Unterricht: [u⁴/8] von 1 bis 5 = 625/8 − 1/8 = 78.")
+
+_ex("SW10.7", "Notizen: ∫ sin(2x + 3) dx",
+    "Mit u = 2x + 3 lösen.",
+    {"f": "sin(2x+3)", "u": "2x+3"}, "substitution",
+    "Notizen: du = 2 dx, Ergebnis −½ cos(2x + 3) + C.")
+
+_ex("SW10.8", "Notizen: ∫₀^{π/8} sin⁵(2x) cos(2x) dx",
+    "Mit u = sin(2x) lösen und die Grenzen mitsubstituieren.",
+    {"f": "sin(2x)^5 cos(2x)", "u": "sin(2x)", "kwargs": {"a": "0", "b": "pi/8"}}, "substitution",
+    "Notizen: du = 2 cos(2x) dx, [u⁶/12] von 0 bis √2/2 = 1/96.")
+
+_ex("SW10.9", "Notizen: ∫₀^{π/3} cos x/(1 + 4 sin² x) dx",
+    "Mit u = sin x lösen; beide Wege zeigen (Grenzen substituieren oder rücksubstituieren).",
+    {"f": "cos(x)/(1+4sin(x)^2)", "u": "sin(x)", "kwargs": {"a": "0", "b": "pi/3"}}, "substitution",
+    "Notizen: Integrationstafel ∫ 1/(1 + 4u²) du = ½ arctan(2u); u(π/3) = √3/2; Ergebnis π/6.")
+
+
+# -- Semesterwoche 11: Partielle Integration, uneigentliche Integrale ----------
+
+_ex("SW11.1", "Partielle Integration: ∫ x eˣ dx",
+    "Mit u = x und v' = eˣ lösen und die Probe durch Ableiten machen.",
+    {"f": "x e^x"}, "by_parts",
+    "Folie 6: (x − 1) eˣ + C.")
+
+_ex("SW11.2", "Mehrfache Anwendung: ∫ x² cos x dx",
+    "Zweimal partiell integrieren (u₁ = x², u₂ = 2x).",
+    {"f": "x^2 cos(x)"}, "by_parts",
+    "Folie 7: (x² − 2) sin x + 2x cos x + C.")
+
+_ex("SW11.3", "Sackgasse mit Ausweg: ∫ cos²(x) dx",
+    "Partiell integrieren, mit sin² + cos² = 1 auf I zurückführen und nach I auflösen.",
+    {"f": "cos(x)^2"}, "by_parts_cycle",
+    "Folie 8: I = ½ (x + sin x cos x) + C.")
+
+_ex("SW11.4", "Rechentrick: ∫ ln x dx",
+    "ln(x) als ln(x)·1 schreiben und partiell integrieren.",
+    {"f": "ln(x)"}, "by_parts",
+    "Folie 9: x ln x − x + C = x (ln x − 1) + C.")
+
+_ex("SW11.5", "Bestimmtes Integral: ∫₁⁵ ln x dx",
+    "Wie SW11.4, mit den Grenzen 1 und 5.",
+    {"f": "ln(x)", "kwargs": {"a": "1", "b": "5"}}, "by_parts",
+    "Folie 10: 5 ln 5 − 4.")
+
+_ex("SW11.6", "Rekursionsformel: Iₙ = ∫ xⁿ eˣ dx",
+    "Iₙ = xⁿ eˣ − n·Iₙ₋₁ herleiten und I₁ bis I₃ ausrechnen.",
+    {"n": 3}, "parts_recursion",
+    "Folie 11: I₃ = (x³ − 3x² + 6x − 6) eˣ + C.")
+
+_ex("SW11.7", "Uneigentliches Integral, konvergent: ∫₁^∞ 1/x³ dx",
+    "Obere Grenze durch b ersetzen und b → ∞.",
+    {"f": "1/x^3", "a": "1", "b": "oo"}, "improper_integral",
+    "Folie 14: I_b = ½ (1 − 1/b²) → 1/2.")
+
+_ex("SW11.8", "Uneigentliches Integral, divergent: ∫₁^∞ 1/x dx",
+    "Obere Grenze durch b ersetzen und b → ∞.",
+    {"f": "1/x", "a": "1", "b": "oo"}, "improper_integral",
+    "Folie 15: I_b = ln b → ∞, das Integral divergiert.")
+
+_ex("SW11.9", "Polstelle an der Grenze: ∫₀¹ 1/√(1 − x) dx",
+    "Obere Grenze durch t ersetzen, t → 1⁻.",
+    {"f": "1/sqrt(1-x)", "a": "0", "b": "1"}, "improper_integral",
+    "Folie 16: I_t = 2 (1 − √(1 − t)) → 2; auch in den Notizen.")
+
+_ex("SW11.10", "Fläche zwischen f(x) = x³ − 4x und g(x) = x² + 2x",
+    "Schnittpunkte bestimmen und die eingeschlossene Fläche berechnen («oben minus unten»).",
+    {"f": "x^3-4x", "g": "x^2+2x"}, "area_between",
+    "Folie 18: Schnittpunkte −2, 0, 3; A = 16/3 + 63/4 = 253/12.")
+
+_ex("SW11.11", "Notizen: ∫ von −∞ bis 1 von x² eˣ dx",
+    "Zweimal partiell integrieren, dann a → −∞ (Stammfunktion (x² − 2x + 2) eˣ).",
+    {"f": "x^2 e^x", "a": "-oo", "b": "1"}, "improper_integral",
+    "Notizen aus dem Unterricht: (1 − 2 + 2)·e − 0 = e.")
+
+
+# -- Semesterwoche 12: Anwendungen der Integralrechnung -----------------------
+# Die Folien listen nur die Themen mit Papula-Seiten und rechnen nichts vor: alles eigene Beispiele.
+
+_ex("SW12.1", "Flächeninhalt gegen orientierten Flächeninhalt: sin x auf [0, 2π] (eigenes Beispiel)",
+    "Die Fläche zwischen dem Graphen von sin(x) und der x-Achse auf [0, 2π] und das orientierte Integral berechnen.",
+    {"f": "sin(x)", "g": "0", "kwargs": {"a": "0", "b": "2*pi"}}, "area_between",
+    "Flächeninhalt 4, orientiert 0: positive und negative Fläche heben sich im Integral auf.")
+
+_ex("SW12.2", "Fläche zwischen zwei Graphen: x und x² (eigenes Beispiel)",
+    "Die von f(x) = x und g(x) = x² eingeschlossene Fläche berechnen.",
+    {"f": "x", "g": "x^2"}, "area_between",
+    "Schnittpunkte 0 und 1, A = ∫₀¹ (x − x²) dx = 1/6.")
+
+_ex("SW12.3", "Kegel als Rotationskörper um die x-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von f(x) = x auf [0, 1] um die x-Achse berechnen.",
+    {"f": "x", "a": "0", "b": "1"}, "rotation_volume",
+    "V = π ∫₀¹ x² dx = π/3, Kontrolle mit der Kegelformel πr²h/3 mit r = h = 1.")
+
+_ex("SW12.4", "Kugel: Rotation des Halbkreises um die x-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von f(x) = √(1 − x²) auf [−1, 1] um die x-Achse berechnen.",
+    {"f": "sqrt(1-x^2)", "a": "-1", "b": "1"}, "rotation_volume",
+    "V = π ∫ (1 − x²) dx = 4π/3, das Kugelvolumen für r = 1.")
+
+_ex("SW12.5", "Paraboloid: Rotation von y = x² um die y-Achse (eigenes Beispiel)",
+    "Das Volumen bei Rotation von y = x² mit 0 ≤ x ≤ 2 um die y-Achse berechnen.",
+    {"f": "x^2", "a": "0", "b": "2", "kwargs": {"axis": "y"}}, "rotation_volume",
+    "V = π ∫ x² dy = π ∫₀⁴ y dy = 8π (Papula-Form mit dy = 2x dx).")
+
+_ex("SW12.6", "Bogenlänge der Neilschen Parabel (eigenes Beispiel)",
+    "Die Bogenlänge von f(x) = (2/3) x^(3/2) auf [0, 3] berechnen.",
+    {"f": "2/3 x^(3/2)", "a": "0", "b": "3"}, "arc_length",
+    "√(1 + f'²) = √(1 + x), s = [(2/3)(1 + x)^(3/2)] von 0 bis 3 = 14/3.")
+
+_ex("SW12.7", "Bogenlänge ohne Stammfunktion: sin x auf [0, π] (eigenes Beispiel)",
+    "Die Bogenlänge von f(x) = sin(x) auf [0, π] bestimmen.",
+    {"f": "sin(x)", "a": "0", "b": "pi"}, "arc_length",
+    "√(1 + cos² x) hat keine elementare Stammfunktion; numerisch s ≈ 3.8202.")
+
+_ex("SW12.8", "Kegelmantel (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von f(x) = x auf [0, 1] um die x-Achse berechnen.",
+    {"f": "x", "a": "0", "b": "1"}, "surface_area",
+    "M = 2π ∫ x √2 dx = π√2, Kontrolle mit πrs und s = √2.")
+
+_ex("SW12.9", "Kugeloberfläche (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von f(x) = √(1 − x²) auf [−1, 1] um die x-Achse berechnen.",
+    {"f": "sqrt(1-x^2)", "a": "-1", "b": "1"}, "surface_area",
+    "f·√(1 + f'²) = 1, also M = 2π·2 = 4π.")
+
+_ex("SW12.10", "Mantelfläche des Paraboloids um die y-Achse (eigenes Beispiel)",
+    "Die Mantelfläche bei Rotation von y = x² mit 0 ≤ x ≤ 1 um die y-Achse berechnen.",
+    {"f": "x^2", "a": "0", "b": "1", "kwargs": {"axis": "y"}}, "surface_area",
+    "M = 2π ∫ x √(1 + 4x²) dx = π (5√5 − 1)/6.")
+
 
 # -- Do It Yourself: Verweise ohne Lösung --------------------------------------
 
@@ -697,6 +868,49 @@ _diy("SW8.DIY", [
     "571 (16. Aufl.); Lösungen Seite 787 (14. Aufl.), 801 (16. Aufl.)",
     "Papula Band 1, Kapitel V, zu Abschnitt 1 bis 7: Aufgaben 3 a), b) und f) — Seite 560 (14. Aufl.), "
     "572 (16. Aufl.); Lösungen Seite 787 – 788 (14. Aufl.), 810 – 802 (16. Aufl.)",
+])
+
+_diy("SW10.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 8 (Integrationsregeln, Substitution) — Seiten 453 – 461 (14. Aufl.), "
+    "465 – 473 (16. Aufl.)",
+], [
+    "Drei selbstgewählte Aufgaben aus 1 a) – 1 o) — Seite 562 (14. Aufl.), 574 (16. Aufl.); "
+    "Lösungen Seiten 789 ff. (14. Aufl.), 803 ff. (16. Aufl.)",
+    "Aufgaben 2) und 3) — Seite 562 (14. Aufl.), 574 (16. Aufl.); Lösungen Seite 791 (14. Aufl.), 805 (16. Aufl.)",
+])
+
+_diy("SW11.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 8.2 (Partielle Integration) — Seiten 462 – 468 (14. Aufl.), "
+    "474 – 480 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 9 (Uneigentliche Integrale) — Seiten 487 – 495 (14. Aufl.), "
+    "499 – 507 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.2.2 (Flächeninhalt zwischen zwei Kurven) — Seiten 506 – 512 "
+    "(14. Aufl.), 518 – 524 (16. Aufl.)",
+], [
+    "Zu Abschnitt 8: drei selbstgewählte Aufgaben aus 5 a) – 5 f) — Seite 562 (14. Aufl.), 574 (16. Aufl.); "
+    "Lösungen Seiten 792 ff. (14. Aufl.), 806 ff. (16. Aufl.)",
+    "Zu Abschnitt 9: Aufgaben 1 a) – 1 c), 4 a) und 4 b) — Seiten 564 – 565 (14. Aufl.), 576 – 577 (16. Aufl.); "
+    "Lösungen Seiten 798 ff. (14. Aufl.), 812 ff. (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 6) und 7) — Seiten 565 – 566 (14. Aufl.), 577 – 578 (16. Aufl.); "
+    "Lösungen Seiten 800 ff. (14. Aufl.), 814 – 815 (16. Aufl.)",
+])
+
+_diy("SW12.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 10.2 (Flächenberechnung) — Seiten 501 – 505 (14. Aufl.), "
+    "513 – 524 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.3 (Volumina von Rotationskörpern) — Seiten 512 – 518 (14. Aufl.), "
+    "524 – 530 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.4 (Bogenlänge) — Seiten 518 – 520 (14. Aufl.), 530 – 532 (16. Aufl.)",
+    "Papula Band 1, Kapitel V, Abschnitt 10.5 (Mantelfläche von Rotationskörpern) — Seiten 521 – 525 "
+    "(14. Aufl.), 533 – 537 (16. Aufl.)",
+], [
+    "Zu Abschnitt 10: Aufgabe 5) — Seite 565 (14. Aufl.), 577 (16. Aufl.); Lösung Seite 800 (14. Aufl.), 814 (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 11), 12) und 13) — Seite 566 (14. Aufl.), 578 (16. Aufl.); "
+    "Lösung Seite 802 (14. Aufl.), 816 (16. Aufl.)",
+    "Zu Abschnitt 10.4: Aufgaben 15) und 16) — Seite 566 (14. Aufl.), 578 (16. Aufl.); "
+    "Lösungen Seite 802 – 803 (14. Aufl.), 816 – 817 (16. Aufl.)",
+    "Zu Abschnitt 10: Aufgaben 18) und 20) — Seiten 566 – 567 (14. Aufl.), 578 – 579 (16. Aufl.); "
+    "Lösungen Seite 803 (14. Aufl.), 817 (16. Aufl.)",
 ])
 
 _diy("SW9.DIY", [
@@ -818,10 +1032,11 @@ class TripleProductResult(Result):
 def _lookup():
     """Alle Verfahren, die als `method` vorkommen dürfen."""
     from ..rechnen import (analysis, derivative, integration, kurve, limits, numerik, optimierung,
-                           reihen, stammfunktion, steigung)
+                           reihen, stammfunktion, steigung, substituieren, partiell, uneigentlich,
+                           anwendungen)
     table = {}
     for mod in (steigung, limits, derivative, analysis, numerik, kurve, reihen, optimierung,
-                integration, stammfunktion):
+                integration, stammfunktion, substituieren, partiell, uneigentlich, anwendungen):
         for name in dir(mod):
             if not name.startswith("_") and callable(getattr(mod, name)):
                 table[name] = getattr(mod, name)
@@ -872,6 +1087,16 @@ _ARGS: dict[str, list[str]] = {
     "area_function": ["f", "a"],
     "antiderivative": ["f"],
     "fundamental_theorem": ["f", "a", "b"],
+    "by_parts": ["f"],
+    "by_parts_cycle": ["f"],
+    "parts_recursion": ["n"],
+    "improper_integral": ["f", "a", "b"],
+    "area_between": ["f", "g"],
+    "rotation_volume": ["f", "a", "b"],
+    "arc_length": ["f", "a", "b"],
+    "surface_area": ["f", "a", "b"],
+    "substitution": ["f", "u"],
+    "substitution_inverse": ["f", "x_of_t", "a", "b", "t_limits"],
     "triple_product": [],
 }
 

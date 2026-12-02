@@ -39,6 +39,7 @@ __all__ = [
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit",
     "plot_bisection", "plot_newton", "plot_taylor", "plot_riemann", "plot_area_function",
+    "plot_substitution", "plot_improper", "plot_area_between", "plot_rotation",
     "has_plotly", "plotly_function", "save_html", "COLORS",
 ]
 
@@ -1656,6 +1657,151 @@ def plot_area_function(f, a, b=None, xlim=None, dark=False):
         axes[1].axvline(fb, color=th["muted"], lw=0.9, ls="--", zorder=1)
         _title(axes[0], th, f"f: Fläche von {fa:g} bis {fb:g}")
         _title(axes[1], th, f"Flächenfunktion F: F({fb:g}) = {val:.4f}")
+        return _finish(fig)
+
+
+def plot_substitution(f, u, a, b, xlim=None, dark=False):
+    """
+    Substitution (Folie SW10, Seite 6 und 7): oben f(x) mit der Fläche von a bis b,
+    unten der Integrand h(u) auf [u(a), u(b)]. Beide Flächen sind gleich gross.
+    """
+    from ..rechnen.substituieren import substitution
+    _m, plt = _plt()
+    th = _theme(dark)
+    res = substitution(f, u, a, b)
+    ua, ub = (float(sp.N(v)) for v in res.limits_u)
+    fa, fb = float(sp.N(res.a)), float(sp.N(res.b))
+    fn, hn = _Fn(res.f), _Fn(res.integrand_u.subs(sp.Symbol("u", real=True), X_SYMBOL))
+    panels = ((fn, fa, fb, "x", f"f(x): Fläche von {fa:g} bis {fb:g}"),
+              (hn, ua, ub, "u", f"h(u): Fläche von u = {ua:g} bis {ub:g} (gleich gross)"))
+    with plt.rc_context(th["rc"]):
+        fig, axes = plt.subplots(2, 1, figsize=(7.4, 6.6), layout="constrained")
+        for ax, (g, lo_, hi_, name, title) in zip(axes, panels):
+            lo_, hi_ = min(lo_, hi_), max(lo_, hi_)
+            span = (hi_ - lo_) or 1.0
+            lo, hi = (_xlim(xlim, None) if g is fn else None) or (lo_ - 0.3 * span, hi_ + 0.3 * span)
+            sc = _scan(g, lo, hi)
+            _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+            _style(ax, th, lo, hi, trig=g.trig, xlabel=name, ylabel="y")
+            ax.set_ylim(*_auto_ylim(sc, include=[0]))
+            xs = np.linspace(lo_, hi_, 400)
+            ax.fill_between(xs, 0, g(xs), color=th["grid"], zorder=2, lw=0)
+            _title(ax, th, title)
+        return _finish(fig)
+
+
+def plot_area_between(f, g=0, a=None, b=None, xlim=None, dark=False):
+    """
+    Fläche zwischen zwei Graphen (Folie SW11, Seite 18): f und g mit der eingeschlossenen
+    Fläche, die Schnittpunkte sind markiert. Ohne a und b zwischen den äussersten Schnittpunkten.
+    """
+    from ..rechnen.anwendungen import area_between
+    _m, plt = _plt()
+    th = _theme(dark)
+    res = area_between(f, g, a, b)
+    fa, fb = float(sp.N(res.a)), float(sp.N(res.b))
+    ff, gg = _Fn(res.f), _Fn(res.g)
+    span = fb - fa
+    lo, hi = _xlim(xlim, None) or (fa - 0.25 * span, fb + 0.25 * span)
+    xs = np.linspace(fa, fb, 600)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.8), layout="constrained")
+        sf, sg = _scan(ff, lo, hi), _scan(gg, lo, hi)
+        ax.fill_between(xs, ff(xs), gg(xs), color=th["grid"], zorder=2, lw=0)
+        _draw(ax, th, sf, th["f"], lw=2.2, label="f", z=4)
+        _draw(ax, th, sg, th["tan"], lw=2.2, label="g", z=4)
+        _style(ax, th, lo, hi, trig=ff.trig or gg.trig)
+        ax.set_ylim(*_auto_ylim(sf, include=[0] + list(np.asarray(sg.values(), dtype=float)[:1])))
+        for pt in res.points:
+            v = float(sp.N(pt))
+            ax.plot([v], [float(ff(v))], "o", color=th["fg"], zorder=6)
+        ax.legend(frameon=False, loc="best")
+        _title(ax, th, f"Fläche zwischen f und g: A = {float(sp.N(res.area)):.4f}")
+        return _finish(fig)
+
+
+def plot_improper(f, a, b, xlim=None, dark=False):
+    """
+    Uneigentliches Integral (Folie SW11, Seite 13 bis 16): Graph von f mit der Fläche bis zu einer
+    Ersatzgrenze (bei unendlicher Grenze ein Stück rechts bzw. links, bei einer Polstelle kurz davor).
+    """
+    from ..rechnen.uneigentlich import improper_integral
+    _m, plt = _plt()
+    th = _theme(dark)
+    res = improper_integral(f, a, b)
+    fn = _Fn(res.f)
+    A, B = res.a, res.b
+    if A == -sp.oo and B == sp.oo:
+        lo_, hi_ = -8.0, 8.0
+    elif B == sp.oo:
+        lo_ = float(sp.N(A)); hi_ = lo_ + 8
+    elif A == -sp.oo:
+        hi_ = float(sp.N(B)); lo_ = hi_ - 8
+    else:
+        lo_, hi_ = float(sp.N(A)), float(sp.N(B))
+    eps = (hi_ - lo_) * 1e-3   # an einer Polstelle knapp davor aufhören
+    xl = lo_ if np.isfinite(float(fn(lo_))) else lo_ + eps
+    xh = hi_ if np.isfinite(float(fn(hi_))) else hi_ - eps
+    xs = np.linspace(xl, xh, 800)
+    span = hi_ - lo_
+    lo, hi = _xlim(xlim, None) or (lo_ - 0.1 * span, hi_ + 0.1 * span)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.6), layout="constrained")
+        sc = _scan(fn, lo, hi)
+        ys = fn(xs)
+        ys = np.where(np.isfinite(ys), ys, 0)
+        ax.fill_between(xs, 0, ys, color=th["grid"], zorder=2, lw=0)
+        _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+        _style(ax, th, lo, hi, trig=fn.trig)
+        ax.set_ylim(*_auto_ylim(sc, include=[0]))
+        _title(ax, th, "Uneigentliches Integral: " + res.summary)
+        return _finish(fig)
+
+
+def plot_rotation(f, a, b, axis="x", arc=False, xlim=None, dark=False):
+    """
+    Rotationskörper (Folie SW12): der Graph von f auf [a, b] mit seinem Spiegelbild und dem Schnitt
+    durch den Körper (Rotation um die x- oder y-Achse). Mit arc=True nur der Graph, die Bogenlänge
+    hervorgehoben.
+    """
+    from ..rechnen.anwendungen import arc_length, rotation_volume
+    _m, plt = _plt()
+    th = _theme(dark)
+    axis = str(axis).lower()
+    expr = parse(f)
+    fa, fb = float(sp.N(sp.sympify(a))), float(sp.N(sp.sympify(b)))
+    if arc:
+        res = arc_length(expr, a, b)
+        title = f"Bogenlänge s = {float(sp.N(res.value)):.4f}"
+    else:
+        res = rotation_volume(expr, a, b, axis)
+        title = f"Rotation um die {axis}-Achse: V = {float(sp.N(res.value)):.4f}"
+    fn = _Fn(expr)
+    span = fb - fa
+    lo, hi = _xlim(xlim, None) or (fa - 0.25 * span, fb + 0.25 * span)
+    xs = np.linspace(fa, fb, 400)
+    ys = np.asarray(fn(xs), dtype=float)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.8), layout="constrained")
+        sc = _scan(fn, lo, hi)
+        if arc:
+            _draw(ax, th, sc, th["f"], lw=1.6, z=3)
+            ax.plot(xs, ys, color=th["tan"], lw=3.2, zorder=5, solid_capstyle="round")
+            yl = _auto_ylim(sc, include=[0])
+        elif axis == "x":
+            ax.fill_between(xs, -ys, ys, color=th["grid"], zorder=2, lw=0)
+            _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+            ax.plot(xs, -ys, color=th["f"], lw=2.2, ls="--", zorder=4)
+            yl = _auto_ylim(sc, include=[0, float(np.nanmin(-ys)), float(np.nanmax(-ys))])
+        else:
+            ax.fill_betweenx(ys, -xs, xs, color=th["grid"], zorder=2, lw=0)
+            ax.plot(xs, ys, color=th["f"], lw=2.2, zorder=4)
+            ax.plot(-xs, ys, color=th["f"], lw=2.2, ls="--", zorder=4)
+            lo, hi = -max(abs(fa), abs(fb)) * 1.3 - 0.1, max(abs(fa), abs(fb)) * 1.3 + 0.1
+            yl = _auto_ylim(sc, include=[0, float(np.nanmin(ys)), float(np.nanmax(ys))])
+        _style(ax, th, lo, hi, trig=fn.trig)
+        ax.set_ylim(*yl)
+        _title(ax, th, title)
         return _finish(fig)
 
 

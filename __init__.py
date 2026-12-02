@@ -2,11 +2,12 @@
 """
 anakit — Grundlagen der Analysis mit nachvollziehbarem Rechenweg.
 
-Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 9: Sekanten und
+Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 12: Sekanten und
 Tangenten, Grenzwert und Stetigkeit, Ableitungsregeln, Monotonie und
 Extrema, Numerik, höhere Ableitungen und Taylor, Optimierung, bestimmtes
-Integral, Stammfunktion und Hauptsatz). Alles rechnet exakt (SymPy) und zeigt jeden Schritt so, wie er in
-der Prüfung auf dem Papier stünde.
+Integral, Stammfunktion und Hauptsatz, Substitution, partielle Integration, uneigentliche
+Integrale, Anwendungen der Integralrechnung). Alles rechnet exakt (SymPy) und zeigt jeden
+Schritt so, wie er in der Prüfung auf dem Papier stünde.
 
 Kurzübersicht
 -------------
@@ -43,6 +44,18 @@ Kurzübersicht
     fundamental_theorem("x^2", 1, 2)     # SW9: F' = f, F(b) − F(a) = 7/3
     area_function("2x", 0, 1)            # SW9: Fₐ(x) = x², F₁ − F₂ = const.
     antiderivative("x^2")                # SW9: ∫ f dx = x³/3 + C
+
+    substitution("x cos(x^2)", "x^2")    # SW10: u = x², ∫ = ½ sin(x²) + C
+    substitution_inverse("sqrt(1-x^2)", "sin(t)", 0, 1, (0, "pi/2"))   # SW10: π/4
+
+    by_parts("x e^x")                    # SW11: (x − 1)eˣ + C
+    by_parts("ln(x)", a=1, b=5)          # SW11: 5 ln 5 − 4
+    improper_integral("1/x^3", 1, "oo")  # SW11: konvergent, 1/2
+    area_between("x^3-4x", "x^2+2x")     # SW11: A = 253/12
+
+    rotation_volume("x", 0, 1)           # SW12: Kegel, V = π ∫ f² dx = π/3
+    arc_length("x", 0, 1)                # SW12: s = ∫ √(1 + f'²) dx = √2
+    surface_area("x", 0, 1)              # SW12: M = 2π ∫ f √(1 + f'²) dx = π√2
 
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf Dezimalzahlen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
@@ -83,10 +96,17 @@ from .rechnen.integration import (DefiniteIntegralResult, FaulhaberResult,
 from .rechnen.stammfunktion import (AntiderivativeResult, AreaFunctionResult,
                     FundamentalTheoremResult, IntegralPropertiesResult, antiderivative,
                     area_function, fundamental_theorem, integral_properties)
-from .grafik.plots import (has_plotly, plot_area_function, plot_bisection, plot_curve, plot_derivative,
-                    plot_function, plot_limit, plot_newton, plot_riemann, plot_secant,
-                    plot_secants_to_tangent, plot_tangent, plot_taylor,
-                    plotly_function)
+from .rechnen.substituieren import (SubstitutionResult, substitution, substitution_inverse)
+from .rechnen.partiell import (PartsCycleResult, PartsRecursionResult, PartsResult, by_parts,
+                    by_parts_cycle, parts_recursion)
+from .rechnen.uneigentlich import ImproperIntegralResult, improper_integral
+from .rechnen.anwendungen import (AreaBetweenResult, ArcLengthResult, RotationVolumeResult,
+                    SurfaceAreaResult, area_between, arc_length, rotation_volume,
+                    surface_area)
+from .grafik.plots import (has_plotly, plot_area_between, plot_area_function, plot_bisection, plot_curve, plot_derivative,
+                    plot_function, plot_improper, plot_limit, plot_newton, plot_riemann, plot_rotation, plot_secant,
+                    plot_secants_to_tangent, plot_substitution, plot_tangent,
+                    plot_taylor, plotly_function)
 
 # Die Module liegen in Unterordnern; die alten Namen (anakit.core, anakit.anim,
 # anakit.exercises, …) bleiben als Alias erhalten, damit Notebooks weiter laufen.
@@ -98,6 +118,8 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("reihen", "rechnen.reihen"), ("optimierung", "rechnen.optimierung"),
                       ("integration", "rechnen.integration"),
                       ("stammfunktion", "rechnen.stammfunktion"),
+                      ("substituieren", "rechnen.substituieren"), ("partiell", "rechnen.partiell"),
+                      ("uneigentlich", "rechnen.uneigentlich"), ("anwendungen", "rechnen.anwendungen"),
                       ("plots", "grafik.plots"), ("anim", "grafik.anim"), ("design", "grafik.design"),
                       ("exercises", "aufgaben.exercises"), ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -135,10 +157,17 @@ __all__ = [
     "rectangle_sums", "integral_by_limit", "faulhaber", "definite_integral",
     # SW9 Unbestimmtes Integral und Hauptsatz
     "integral_properties", "area_function", "antiderivative", "fundamental_theorem",
+    # SW10 Substitution
+    "substitution", "substitution_inverse",
+    # SW11 Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen
+    "by_parts", "by_parts_cycle", "parts_recursion", "improper_integral", "area_between",
+    # SW12 Anwendungen: Rotationskörper, Bogenlänge
+    "rotation_volume", "arc_length", "surface_area",
     # Zeichnen
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit", "plot_bisection", "plot_newton",
-    "plot_taylor", "plot_riemann", "plot_area_function", "plotly_function", "has_plotly",
+    "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution", "plot_improper", "plot_area_between",
+    "plot_rotation", "plotly_function", "has_plotly",
 ]
 
 
@@ -169,11 +198,18 @@ def info() -> str:
         "  rectangle_sums, integral_by_limit, faulhaber, definite_integral",
         "SW9 Unbestimmtes Integral und Hauptsatz:",
         "  integral_properties, area_function, antiderivative, fundamental_theorem",
+        "SW10 Substitution:",
+        "  substitution (u = g(x), Grenzen mitsubstituieren), substitution_inverse (x = φ(t))",
+        "SW11 Partielle Integration, uneigentliche Integrale:",
+        "  by_parts, by_parts_cycle, parts_recursion, improper_integral, area_between",
+        "SW12 Anwendungen der Integralrechnung:",
+        "  area_between (Fläche, orientiert gegen absolut), rotation_volume, arc_length, surface_area",
         "",
         "Zeichnen:",
         "  plot_function, plot_secant, plot_secants_to_tangent, plot_tangent,",
         "  plot_derivative, plot_curve, plot_limit,",
-        "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function",
+        "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function,",
+        "  plot_substitution, plot_improper, plot_area_between, plot_rotation",
         f"  Plotly für Interaktives: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex(), .show(), .figure().",
