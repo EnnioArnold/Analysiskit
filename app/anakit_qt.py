@@ -61,7 +61,7 @@ except Exception:                                            # pragma: no cover
 
 from PySide6.QtCore import (QBuffer, QByteArray, QEasingCurve, QIODevice, QObject,
                             QPoint, QPropertyAnimation, QPointF, QRectF, QSize, Qt, QThread, QTimer,
-                            QUrl, Signal)
+                            QSettings, QUrl, Signal)
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontInfo, QFontMetricsF,
                            QGuiApplication, QImage, QMovie, QPainter, QPen,
                            QPixmap, QRadialGradient)
@@ -3707,40 +3707,47 @@ class WolframPanel(QWidget):
         self.thread = None
         self.worker = None
 
-        self.card = Card()
+        self.subtitle = subtitle
+        self.show_raw = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(self.card)
-        lay = self.card.lay
-        lay.addWidget(label("Prüfung mit Wolfram|Alpha", 15, weight=QFont.DemiBold))
-        lay.addWidget(label(subtitle, 11, "sec", wrap=True))
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget"
+                             " { background: transparent; }")
+        outer.addWidget(scroll)
+        inner = QWidget()
+        scroll.setWidget(inner)
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(0, 0, 8, 0)
+        lay.setSpacing(0)
+        self.sub = label(subtitle, 12, "sec", wrap=True)
+        lay.addWidget(self.sub)
         lay.addSpacing(14)
         row = QHBoxLayout()
         row.setSpacing(8)
         self.btn = pill("Jetzt prüfen", "primary", self.start)
         row.addWidget(self.btn)
-        self.btn_key = pill("AppID", "secondary", self.ask_appid, small=True)
+        self.btn_key = pill("Einstellungen", "secondary", self.ask_appid, small=True)
         row.addWidget(self.btn_key)
-        self.btn_test = pill("Verbindung testen", "plain", self.start_selftest, small=True)
-        row.addWidget(self.btn_test)
         row.addStretch(1)
         lay.addLayout(row)
         self.body = QVBoxLayout()
         self.body.setSpacing(0)
-        lay.addSpacing(6)
+        lay.addSpacing(8)
         lay.addLayout(self.body)
+        lay.addStretch(1)
         self.render()
 
     # -- Bedienung --------------------------------------------------------
 
     def ask_appid(self):
-        dialog = AppIDDialog(self.window(), load_appid())
-        if dialog.exec() == QDialog.Accepted and dialog.key():
-            try:
-                save_appid(dialog.key())
-            except OSError as exc:
-                self.status = ("bad", f"AppID nicht speicherbar: {exc}")
-            self.render()
+        win = self.window()
+        if hasattr(win, "show_settings"):
+            win.show_settings("wolfram")
+        self.render()
 
     def _run(self, job, busy_text: str):
         self.report = None
@@ -3814,33 +3821,77 @@ class WolframPanel(QWidget):
 
     # -- Darstellung ------------------------------------------------------
 
-    def render(self):
+    def _clear(self):
         while self.body.count():
             item = self.body.takeAt(0)
-            # Nach setParent(None) gibt das Element den Verweis nicht mehr
-            # heraus — darum vorher festhalten.
             widget = item.widget()
             if widget is not None:
                 widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()
-        self.btn_key.setText("AppID ändern" if load_appid() else "AppID")
 
+    def _banner(self, report) -> QFrame:
+        tone = {"ok": ("green", "green_soft", "✓"), "bad": ("red", "red_soft", "✕"),
+                "warn": ("amber", "amber_soft", "!")}[report.verdict]
+        ok = sum(c.status == "ok" for c in report.checks)
+        zaehlbar = sum(c.status in ("ok", "bad") for c in report.checks)
+        box = QFrame()
+        box.setStyleSheet(f"QFrame {{ background: {T[tone[1]]}; border-radius: 12px; }}"
+                          " QLabel { background: transparent; }")
+        lay = QHBoxLayout(box)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(14)
+        mark = label(tone[2], 20, tone[0], weight=QFont.Bold)
+        mark.setFixedWidth(28)
+        lay.addWidget(mark)
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        col.addWidget(label(report.headline, 15, tone[0], weight=QFont.DemiBold, wrap=True))
+        if zaehlbar:
+            col.addWidget(label(f"{ok} von {zaehlbar} Prüfpunkten stimmen überein.", 12, "sec"))
+        lay.addLayout(col, 1)
+        return box
+
+    def _zeile(self, check) -> QFrame:
+        farbe = {"ok": "green", "bad": "red", "info": "sec", "error": "amber"}[check.status]
+        glyph = {"ok": "✓", "bad": "✕", "info": "•", "error": "!"}[check.status]
+        box = QFrame()
+        box.setObjectName("wzeile")
+        box.setStyleSheet(f"#wzeile {{ background: {T['fill']}; border-radius: 10px; }}"
+                          " QLabel { background: transparent; }")
+        lay = QHBoxLayout(box)
+        lay.setContentsMargins(14, 10, 14, 10)
+        lay.setSpacing(12)
+        mark = label(glyph, 14, farbe, weight=QFont.Bold)
+        mark.setFixedWidth(18)
+        lay.addWidget(mark, 0, Qt.AlignTop)
+        left = QVBoxLayout()
+        left.setSpacing(2)
+        left.addWidget(label(check.name, 13, weight=QFont.DemiBold, wrap=True))
+        if check.note:
+            left.addWidget(label(check.note, 11, "ter", wrap=True))
+        lay.addLayout(left, 1)
+        if check.ours or check.theirs:
+            vals = QVBoxLayout()
+            vals.setSpacing(2)
+            vals.addWidget(label(f"wir      {check.ours}", 12, mono=True))
+            if check.theirs:
+                vals.addWidget(label(f"Wolfram  {check.theirs}", 12,
+                                     "red" if check.status == "bad" else "text", mono=True))
+            lay.addLayout(vals)
+        return box
+
+    def render(self):
+        self._clear()
+        self.btn_key.setText("Einstellungen")
         if self.status:
             level, text = self.status
             color = {"busy": "sec", "bad": "red", "ok": "green"}[level]
-            self.body.addSpacing(12)
-            box = QFrame()
-            box.setObjectName("wolferr" if level == "bad" else "wolfbusy")
+            self.body.addSpacing(8)
+            self.body.addWidget(label(text, 12, color, wrap=True))
             if level == "bad":
-                box.setStyleSheet(f"#wolferr {{ background: {T['red_soft']}; border-radius: {R_INPUT}px; }}")
-            bl = QVBoxLayout(box)
-            bl.setContentsMargins(14, 10, 14, 10)
-            bl.addWidget(label(text, 11, color, wrap=True))
-            if level == "bad":
-                bl.addWidget(label("Die Rechnung selbst ist davon nicht betroffen — "
-                                   "nur die Gegenprobe fehlt.", 10, "ter", wrap=True))
-            self.body.addWidget(box)
+                self.body.addWidget(label("Die Rechnung selbst ist davon nicht betroffen — "
+                                          "nur die Gegenprobe fehlt.", 11, "ter", wrap=True))
             self.btn.setEnabled(level != "busy")
             self.btn.setText("Prüfe …" if level == "busy" else "Jetzt prüfen")
             return
@@ -3849,58 +3900,45 @@ class WolframPanel(QWidget):
         self.btn.setText("Jetzt prüfen")
         if self.report is None:
             if not load_appid():
-                self.body.addSpacing(12)
+                self.body.addSpacing(8)
                 self.body.addWidget(label(
-                    "Dafür braucht es einmalig eine kostenlose AppID.",
-                    11, "ter", wrap=True))
+                    "Dafür braucht es einmalig eine kostenlose AppID — "
+                    "unter »Einstellungen« eintragen.", 12, "ter", wrap=True))
             return
 
         report = self.report
-        self.body.addSpacing(14)
-        tone = {"ok": ("green", "green_soft"), "bad": ("red", "red_soft"),
-                "warn": ("amber", "amber_soft")}[report.verdict]
-        mark = {"ok": "✓", "bad": "✕", "warn": "!"}[report.verdict]
-        self.body.addWidget(Badge(f"{mark}  {report.headline}", *tone))
-        self.body.addSpacing(10)
-
+        self.body.addSpacing(8)
+        self.body.addWidget(self._banner(report))
+        self.body.addSpacing(12)
         for check in report.checks:
-            glyph = {"ok": "✓", "bad": "✕", "info": "•", "error": "!"}[check.status]
-            color = {"ok": "green", "bad": "red", "info": "sec", "error": "amber"}[check.status]
-            row = QHBoxLayout()
-            row.setSpacing(8)
-            row.addWidget(label(glyph, 11, color, weight=QFont.DemiBold), 0, Qt.AlignTop)
-            text = check.name
-            if check.theirs and check.theirs != check.ours:
-                text += f":  wir {check.ours}, Wolfram {check.theirs}"
-            elif check.ours:
-                text += f":  {check.ours}"
-            row.addWidget(label(text, 11, wrap=True), 1)
-            holder = QWidget()
-            holder.setLayout(row)
-            self.body.addWidget(holder)
-            if check.note:
-                self.body.addWidget(label("     " + check.note, 10, "ter", wrap=True))
+            self.body.addWidget(self._zeile(check))
+            self.body.addSpacing(6)
 
+        links = QHBoxLayout()
+        links.setSpacing(8)
         if report.texts:
-            self.body.addSpacing(12)
-            self.body.addWidget(label("Wolframs Antworten", 11, "sec"))
-            self.body.addSpacing(4)
-            for name, text in report.texts[:6]:
-                self.body.addWidget(label(f"{name}:", 10, "ter"))
-                self.body.addWidget(label("  " + text.replace("-", MINUS), 11, mono=True, wrap=True))
-
+            links.addWidget(pill("Wolframs Antworten ausblenden" if self.show_raw
+                                 else "Wolframs Antworten zeigen", "secondary",
+                                 self._toggle_raw, small=True))
         if report.url:
-            self.body.addSpacing(10)
-            row = QHBoxLayout()
-            row.addWidget(pill("Bei Wolfram öffnen", "plain",
-                               lambda: webbrowser.open(report.url), small=True))
-            row.addStretch(1)
-            holder = QWidget()
-            holder.setLayout(row)
-            self.body.addWidget(holder)
+            links.addWidget(pill("Bei Wolfram öffnen", "plain",
+                                 lambda: webbrowser.open(report.url), small=True))
+        links.addStretch(1)
+        holder = QWidget()
+        holder.setLayout(links)
+        self.body.addSpacing(10)
+        self.body.addWidget(holder)
+        if self.show_raw:
+            for name, text in report.texts[:6]:
+                self.body.addSpacing(8)
+                self.body.addWidget(label(name, 12, "sec", weight=QFont.DemiBold))
+                self.body.addWidget(label(text.replace("-", MINUS), 12, mono=True, wrap=True))
+
+    def _toggle_raw(self):
+        self.show_raw = not self.show_raw
+        self.render()
 
     def restyle(self):
-        self.card.restyle()
         self.render()
 
     def shutdown(self):
@@ -3926,7 +3964,7 @@ class AnimationPane(QWidget):
         self.key_of = key_of
         self.scenes = scenes
         self.scene = next(iter(scenes.values())) if scenes else "full"
-        self.quality = "Normal"
+        self.quality = einstellung("anim_qualitaet", "Normal")
         self.thread = None
         self.worker = None
         self.out_dir: Path | None = None
@@ -4262,7 +4300,7 @@ class AnalysisPage(OrbPage):
         self.orb_mode = "header"
         self.window_ = window
         self.p: dict = dict(DEFAULTS[self.KEY])
-        self.decimal = False
+        self.decimal = einstellung("dezimal", False, bool)
         self.result = None
         self.result_p: dict = {}
         self.vm: ResultVM | None = None
@@ -4311,7 +4349,6 @@ class AnalysisPage(OrbPage):
         self._build_action_card(left)
 
         self.wolfram = WolframPanel(self._wolfram_run, wolfram_subtitle(self.KEY))
-        left.addWidget(self.wolfram)
         left.addStretch(1)
 
         self._build_output_card(right)
@@ -4391,7 +4428,7 @@ class AnalysisPage(OrbPage):
         row.setSpacing(10)
         self.btn_compute = pill("Rechnen", "primary", self.compute)
         row.addWidget(self.btn_compute)
-        self.seg_fmt = Segmented(["Exakt", "Dezimal"], 0)
+        self.seg_fmt = Segmented(["Exakt", "Dezimal"], int(self.decimal))
         self.seg_fmt.changed.connect(self.set_format)
         row.addWidget(self.seg_fmt)
         row.addStretch(1)
@@ -4402,7 +4439,7 @@ class AnalysisPage(OrbPage):
         right.addWidget(self.card_out, 1)
         head = QHBoxLayout()
         head.setSpacing(10)
-        self.seg_out = Segmented(["Rechenweg", "Zeichnung", "Animation"], 0, seg_width=98)
+        self.seg_out = Segmented(["Rechenweg", "Zeichnung", "Animation", "Wolfram"], 0, seg_width=82)
         self.seg_out.changed.connect(lambda i: self.stack_out.setCurrentIndex(i))
         head.addWidget(self.seg_out)
         self.lbl_status = label("", 11, "ter")
@@ -4428,6 +4465,7 @@ class AnalysisPage(OrbPage):
         self.stack_out.addWidget(self.view)
         self.stack_out.addWidget(self.plot)
         self.stack_out.addWidget(self.anim)
+        self.stack_out.addWidget(self.wolfram)
         self.card_out.lay.addWidget(self.stack_out, 1)
 
     ANIM_SUBTITLE = "Zeigt die Rechnung als kurzen Film."
@@ -4704,6 +4742,8 @@ class AnalysisPage(OrbPage):
             self.view.show_vm(outcome.vm)
             self._set_plot(outcome)
             self.anim.refresh()
+            if einstellung("anim_auto", False, bool) and self.anim.ready:
+                self.anim.render()
             self.remember()
             self.update_status("")
             self.lbl_status.setText(f"{outcome.seconds:.1f} s" if outcome.seconds >= 0.3 else "")
@@ -5491,6 +5531,163 @@ START = len(PAGE_CLASSES)      # Stapel-Index der Startseite (hinter den Rechens
 NAV_NARROW = 1290          # darunter passt die Seitenleiste nicht mehr neben Hell/Dunkel
 
 
+def einstellung(key: str, default, typ=None):
+    """Ein Wert aus den gespeicherten Einstellungen (QSettings »anakit/app«)."""
+    return QSettings("anakit", "app").value(
+        key, default, type=typ if typ is not None else type(default))
+
+
+class EinstellungenDialog(QDialog):
+    """Einstellungen in Abschnitten: Wolfram|Alpha (AppID, Test), Darstellung, Rechnen, Animation."""
+
+    def __init__(self, parent, fokus: str = ""):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QCheckBox
+        self.win = parent
+        self.setWindowTitle("Einstellungen")
+        self.setModal(True)
+        self.resize(680, 700)
+        self.setObjectName("einstellungen")
+        self.setStyleSheet(parent.styleSheet() + f"""
+            #einstellungen, #einstellungen QScrollArea > QWidget > QWidget {{ background: {T['bg']}; }}""")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.addWidget(scroll)
+        body = QWidget()
+        scroll.setWidget(body)
+        lay = QVBoxLayout(body)
+        lay.setContentsMargins(28, 24, 28, 20)
+        lay.setSpacing(10)
+        lay.addWidget(label("Einstellungen", 28, weight=QFont.Bold, display=True))
+
+        def abschnitt(titel: str, text: str = ""):
+            lay.addSpacing(14)
+            lay.addWidget(label(titel, 16, weight=QFont.DemiBold))
+            if text:
+                lay.addWidget(label(text, 12, "ter", wrap=True))
+
+        def zeile(text: str, widget):
+            row = QHBoxLayout()
+            row.addWidget(label(text, 14))
+            row.addStretch(1)
+            row.addWidget(widget)
+            lay.addLayout(row)
+
+        abschnitt("Wolfram|Alpha",
+                  "Mit einer kostenlosen AppID (developer.wolframalpha.com) prüft anakit "
+                  "jede Rechnung gegen Wolfram. Sie bleibt in deinem Benutzerordner und "
+                  "wird nur für Prüfanfragen verwendet.")
+        self.field = QLineEdit(load_appid())
+        self.field.setObjectName("cell")
+        self.field.setFont(FONTS.f(13, mono=True))
+        self.field.setFixedHeight(38)
+        self.field.setEchoMode(QLineEdit.Password)
+        self.field.setPlaceholderText("z. B. ABCDEF-GHIJKLMNOP")
+        lay.addWidget(self.field)
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.btn_show = pill("Zeigen", "secondary", self._zeigen, small=True)
+        row.addWidget(self.btn_show)
+        row.addWidget(pill("Verbindung testen", "secondary", self._testen, small=True))
+        row.addWidget(pill("Entfernen", "plain", self._entfernen, small=True))
+        row.addWidget(pill("AppID holen", "plain", lambda: webbrowser.open(
+            "https://developer.wolframalpha.com/access"), small=True))
+        row.addStretch(1)
+        lay.addLayout(row)
+        self.lbl_test = label("", 12, "sec", wrap=True)
+        lay.addWidget(self.lbl_test)
+        if os.environ.get("WOLFRAM_APPID", "").strip():
+            lay.addWidget(label("Die Umgebungsvariable WOLFRAM_APPID ist gesetzt und hat Vorrang.",
+                                12, "ter", wrap=True))
+
+        abschnitt("Darstellung")
+        self.seg_theme = Segmented(["Hell", "Dunkel"], int(einstellung("dunkel", False, bool)),
+                                   seg_width=104)
+        zeile("Farbschema", self.seg_theme)
+
+        abschnitt("Rechnen")
+        self.seg_fmt = Segmented(["Exakt", "Dezimal"], int(einstellung("dezimal", False, bool)),
+                                 seg_width=104)
+        zeile("Zahlenformat", self.seg_fmt)
+        lay.addWidget(label("Gilt für neu geöffnete Rechenseiten.", 12, "ter", wrap=True))
+
+        abschnitt("Animation")
+        self.drop_q = Dropdown(list(ANIM_QUALITY), value=einstellung("anim_qualitaet", "Normal"))
+        self.drop_q.setFixedWidth(150)
+        zeile("Standardqualität", self.drop_q)
+        self.cb_auto_anim = QCheckBox("Animation nach »Rechnen« gleich rendern")
+        self.cb_auto_anim.setFont(FONTS.f(14))
+        self.cb_auto_anim.setChecked(einstellung("anim_auto", False, bool))
+        lay.addWidget(self.cb_auto_anim)
+        lay.addWidget(label("Das Rendern läuft im Hintergrund und kostet einige Sekunden "
+                            "je Rechnung.", 12, "ter", wrap=True))
+
+        lay.addStretch(1)
+        lay.addSpacing(10)
+        row = QHBoxLayout()
+        row.addWidget(pill("Zurücksetzen", "plain", self._zuruecksetzen, small=True))
+        row.addStretch(1)
+        row.addWidget(pill("Abbrechen", "secondary", self.reject, small=True))
+        row.addWidget(pill("Speichern", "primary", self.accept, small=True))
+        lay.addLayout(row)
+        self.accepted.connect(self._save)
+        if fokus == "wolfram":
+            self.field.setFocus()
+
+    def _zeigen(self):
+        offen = self.field.echoMode() == QLineEdit.Password
+        self.field.setEchoMode(QLineEdit.Normal if offen else QLineEdit.Password)
+        self.btn_show.setText("Verbergen" if offen else "Zeigen")
+
+    def _testen(self):
+        key = self.field.text().strip()
+        if not key:
+            self.lbl_test.setText("Bitte zuerst eine AppID eintragen.")
+            return
+        self.lbl_test.setText("Frage Wolfram|Alpha …")
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        QApplication.processEvents()
+        try:
+            antwort = wolfram_text(key, "2+2", timeout=15)
+            self.lbl_test.setText(f"✓ Verbindung steht — 2+2 = {antwort.splitlines()[0]}")
+        except RuntimeError as exc:
+            self.lbl_test.setText(f"✕ {exc}")
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    def _entfernen(self):
+        self.field.clear()
+        self.lbl_test.setText("Die AppID wird beim Speichern entfernt.")
+
+    def _zuruecksetzen(self):
+        einst = QSettings("anakit", "app")
+        for k in ("dezimal", "anim_qualitaet", "anim_auto", "dunkel"):
+            einst.remove(k)
+        self.seg_fmt.set_value(0)
+        self.drop_q.set_value("Normal")
+        self.cb_auto_anim.setChecked(False)
+        self.seg_theme.set_value(0)
+        self.lbl_test.setText("Eingaben auf Standard gesetzt — »Speichern« übernimmt sie.")
+
+    def _save(self):
+        einst = QSettings("anakit", "app")
+        key = self.field.text().strip()
+        if key != load_appid() and not os.environ.get("WOLFRAM_APPID", "").strip():
+            if key:
+                save_appid(key)
+            else:
+                APPID_FILE.unlink(missing_ok=True)
+        einst.setValue("dezimal", bool(self.seg_fmt.value))
+        einst.setValue("anim_qualitaet", self.drop_q.value)
+        einst.setValue("anim_auto", self.cb_auto_anim.isChecked())
+        if bool(self.seg_theme.value) != bool(einstellung("dunkel", False, bool)):
+            self.win.set_theme(self.seg_theme.value)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -5499,6 +5696,9 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1500, 680)       # Leiste 256 + links 600 fest + rechts ~560
         self._build()
         self.toasts = ToastArea(self.centralWidget())
+        T.clear()
+        T.update(DARK if einstellung("dunkel", False, bool) else LIGHT)
+        self.seg_theme.set_value(int(einstellung("dunkel", False, bool)))
         self.apply_theme()
         self.navigate("Start")
 
@@ -5553,6 +5753,8 @@ class MainWindow(QMainWindow):
         self.seg_theme = Segmented(["Hell", "Dunkel"], 0, seg_width=104)
         self.seg_theme.changed.connect(self.set_theme)
         side.addWidget(self.seg_theme)
+        side.addSpacing(8)
+        side.addWidget(pill("Einstellungen", "secondary", self.show_settings, small=True))
         outer.addWidget(self.sidebar)
 
         self.hairline = QFrame()
@@ -5649,6 +5851,8 @@ class MainWindow(QMainWindow):
         restyle_labels(self)
 
     def set_theme(self, index: int):
+        QSettings("anakit", "app").setValue("dunkel", bool(index))
+        self.seg_theme.set_value(index)
         T.clear()
         T.update(DARK if index else LIGHT)
         self.apply_theme()
@@ -5681,6 +5885,9 @@ class MainWindow(QMainWindow):
 
     def show_help(self):
         HelpDialog(self).exec()
+
+    def show_settings(self, fokus=""):
+        EinstellungenDialog(self, fokus if isinstance(fokus, str) else "").exec()
 
     # -- Tastatur ---------------------------------------------------------
 

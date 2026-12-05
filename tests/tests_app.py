@@ -283,5 +283,24 @@ pc._on_move(NS(inaxes=ax_, xdata=2.0, ydata=0.0, x=0, y=0))
 check("Kurve: 4.000" in pc.readout.text(), pc.readout.text())
 pc.clear()
 
+# Einstellungen: Dialog speichert in QSettings (danach zurückgesetzt, echte Werte bleiben unberührt)
+from PySide6.QtCore import QSettings
+_ein = QSettings("anakit", "app")
+_alt = {k: _ein.value(k) for k in ("dezimal", "anim_qualitaet", "anim_auto", "dunkel")}
+try:
+    dlg = A.EinstellungenDialog(win)
+    dlg.seg_fmt.set_value(1)
+    dlg.cb_auto_anim.setChecked(True)
+    dlg.drop_q.set_value("Scharf")
+    dlg._save()
+    check(A.einstellung("dezimal", False, bool) is True and A.einstellung("anim_auto", False, bool) is True)
+    check(A.einstellung("anim_qualitaet", "Normal") == "Scharf")
+    dlg._zuruecksetzen()
+    check(A.einstellung("dezimal", False, bool) is False)
+finally:
+    for k, v in _alt.items():
+        _ein.remove(k) if v is None else _ein.setValue(k, v)
+check("Einstellungen" in [b.text() for b in win.sidebar.findChildren(A.QPushButton)])
+
 win.close()
 print(f"tests_app: {N['ok']} Prüfungen ok. Bilder in {SHOTS}")
