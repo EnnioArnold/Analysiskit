@@ -144,7 +144,7 @@ raises_input("hoeher", dict(A.DEFAULTS["hoeher"], action="mac", n="99"), "zwisch
 raises_input("hoeher", dict(A.DEFAULTS["hoeher"], action="taylor", f="ln(x)", x0="0", n="2"), "nicht definiert")
 
 # ---------------------------------------------------------------- SW7/SW8: Seiten Optimierung, Integral
-check(len(A.PAGE_CLASSES) == 12 and A.PAGE_KEYS[-3:] == ("substitution", "partiell", "anwendungen"), "zwölf Seiten")
+check(len(A.PAGE_CLASSES) == 13 and A.PAGE_KEYS[-4:] == ("substitution", "partiell", "anwendungen", "numint"), "dreizehn Seiten")
 r = A.calc("optimierung", dict(A.DEFAULTS["optimierung"]))
 check(sp.simplify(r.best - 2 * sp.Symbol("R", real=True, positive=True) / sp.sqrt(3)) == 0, "Zylinder: h = 2R/√3")
 r = A.calc("optimierung", dict(A.EXAMPLES["optimierung"][1][1]))
@@ -303,4 +303,21 @@ finally:
 check("Einstellungen" in [b.text() for b in win.sidebar.findChildren(A.QPushButton)])
 
 win.close()
+# Mathe-Tastatur: fügt in das Funktionsfeld ein, Cursor landet in der Klammer
+page = win.pages[-1]
+was = page.keyboard.isHidden()
+page.toggle_keyboard()
+check(all(pg.keyboard.isHidden() != was for pg in win.pages), "Tastatur auf allen Seiten umgeschaltet")
+page.f_edit.setText("")
+page.keyboard.press("sqrt()", 1)
+page.f_edit.insert("x")
+check(page.f_edit.text() == "sqrt(x)", "Tastatur: sqrt(x)")
+page.keyboard.press("^2", 0)
+check(page.f_edit.text() == "sqrt(x^2)", "Tastatur: ^2 an der Cursorstelle")
+from anakit.core import parse as _kp
+check(all(_kp(t.replace("()", "(x)").replace("(,)", "(x,2)")) is not None
+          for row in A.MATH_KEYS for _, t, _ in row if t not in ("(", ")", "*", "^2", "^()", "()/()", "-oo")),
+      "Tastatur: Texte lesbar")
+page.toggle_keyboard()
+
 print(f"tests_app: {N['ok']} Prüfungen ok. Bilder in {SHOTS}")

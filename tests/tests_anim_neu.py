@@ -69,3 +69,13 @@ if ok:
 else:
     print("Szenen/Rendering übersprungen:", why)
 print("alle Tests bestanden")
+
+# SW13: numerische Integration
+from anakit.grafik import anim_numint as ni
+for s in ("rectangle_rule", "trapezoid_rule", "simpson_rule", "monte_carlo"):
+    assert s in anim.SCENES and s in anim._EXPECTED and build_job(s, "sqrt(x)", a=0, b=1, n=4).scene == s
+assert raises(ValueError, build_job, "simpson_rule", "x^2", a=0, b=1, n=3)      # n ungerade
+assert raises(ValueError, build_job, "monte_carlo", "x-1", a=0, b=2, n=100)     # f < 0
+assert raises(ValueError, build_job, "trapezoid_rule", "x^2", a=1, b=0, n=4)
+assert ni.steps(4) == [4, 8, 16, 32] and ni.batches(400)[-1] == 400 and ni.batches(400)[0] >= 1
+print("SW13-Szenen ok")

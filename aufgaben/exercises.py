@@ -38,6 +38,7 @@ Unterricht (SW10.6 bis SW10.9). SW11 (partielle Integration, uneigentliche Integ
 zwischen zwei Funktionen) stützt sich auf die Folien (SW11.1 bis SW11.10) und die Notizen (SW11.11).
 SW12 (Flächeninhalt, Rotationskörper, Bogenlänge, Mantelfläche): die Folien nennen nur Themen und
 Papula-Seiten, alle Aufgaben sind eigene Beispiele und in tests/ nachgerechnet.
+SW13 (numerische Integration) stützt sich auf die Notizen aus dem Unterricht (SW13.1 bis SW13.4).
 """
 
 from __future__ import annotations
@@ -751,6 +752,39 @@ _ex("SW12.10", "Mantelfläche des Paraboloids um die y-Achse (eigenes Beispiel)"
     "M = 2π ∫ x √(1 + 4x²) dx = π (5√5 − 1)/6.")
 
 
+# -- Semesterwoche 13: Numerische Integration ----------------------------------
+
+_ex("SW13.1", "Notizen: Trapezregel für (1 − e⁻ˣ)/x auf [1, 2]",
+    "∫₁² (1 − e⁻ˣ)/x dx mit der Trapezregel und n = 10 Streifen näherungsweise berechnen.",
+    {"f": "(1-exp(-x))/x", "a": "1", "b": "2", "kwargs": {"n": 10, "rule": "trapez"}}, "quadrature",
+    "h = 0.1, Σ₁ = y₀ + y₁₀ ≈ 1.064, Σ₂ ≈ 4.695, A ≈ h (½ Σ₁ + Σ₂) ≈ 0.52.")
+
+_ex("SW13.2", "Notizen: Simpson-Regel für (1 − e⁻ˣ)/x auf [1, 2]",
+    "Dasselbe Integral mit der Simpson-Regel und 4 Doppelstreifen (n = 8 Streifen) berechnen.",
+    {"f": "(1-exp(-x))/x", "a": "1", "b": "2", "kwargs": {"n": 8, "rule": "simpson"}}, "quadrature",
+    "h = 1/8, Σ₁ ≈ 1.064, Σ₂ ≈ 2.088, Σ₃ ≈ 1.56, A ≈ h/3 (Σ₁ + 4Σ₂ + 2Σ₃) ≈ 0.522.")
+
+_ex("SW13.3", "Notizen: Bogenlänge von cos x auf [0, π/2] mit Simpson",
+    "s = ∫₀^{π/2} √(1 + sin²x) dx mit der Simpson-Regel und 5 Doppelstreifen (n = 10) bestimmen.",
+    {"f": "sqrt(1+sin(x)^2)", "a": "0", "b": "pi/2", "kwargs": {"n": 10, "rule": "simpson"}}, "quadrature",
+    "h = π/20, Σ₁ ≈ 2.41, Σ₂ ≈ 6.09, Σ₃ ≈ 4.88, s ≈ 1.91 (Notizen mit gerundeten Werten: 1.908).")
+
+_ex("SW13.4", "Rechteckregel für (1 − e⁻ˣ)/x auf [1, 2] (eigenes Beispiel)",
+    "Dasselbe Integral mit der Rechteckregel (Höhe am rechten Rand) und n = 10 berechnen.",
+    {"f": "(1-exp(-x))/x", "a": "1", "b": "2", "kwargs": {"n": 10, "rule": "rechteck"}}, "quadrature",
+    "A ≈ h (y₁ + … + y₁₀) ≈ 0.5128; f fällt, also liegt die Rechteckregel unter dem Wert 0.5227.")
+
+_ex("SW13.5", "Simpson ist exakt für Parabeln (eigenes Beispiel)",
+    "∫₀¹ x² dx mit der Simpson-Regel und n = 2 berechnen.",
+    {"f": "x^2", "a": "0", "b": "1", "kwargs": {"n": 2, "rule": "simpson"}}, "quadrature",
+    "h = 1/2, A = (1/6)(0 + 4·¼ + 1) = 1/3, genau der exakte Wert.")
+
+_ex("SW13.6", "Monte Carlo für √x auf [0, 1] (eigenes Beispiel)",
+    "∫₀¹ √x dx mit 10000 Zufallspunkten schätzen.",
+    {"f": "sqrt(x)", "a": "0", "b": "1", "kwargs": {"N": 10000}}, "monte_carlo",
+    "Trefferanteil mal Rechteckfläche ≈ 2/3; der Fehler fällt nur wie 1/√N.")
+
+
 # -- Do It Yourself: Verweise ohne Lösung --------------------------------------
 
 def _diy(key, theorie, uebungen):
@@ -895,6 +929,17 @@ _diy("SW11.DIY", [
     "Lösungen Seiten 800 ff. (14. Aufl.), 814 – 815 (16. Aufl.)",
 ])
 
+_diy("SW13.DIY", [
+    "Papula Band 1, Kapitel V, Abschnitt 8.4 (Numerische Integration) — Seiten 475 – 487 (14. Aufl.), "
+    "487 – 499 (16. Aufl.)",
+    "http://www.tm-mathe.de/Themen/html/numintcotes.html",
+    "https://www.youtube.com/watch?v=wdCjKdbejIg",
+    "https://www.youtube.com/watch?v=-2n3ztlIpaw",
+], [
+    "Zu Abschnitt 8: Aufgaben 13) und 14) — Seite 564 (14. Aufl.), 576 (16. Aufl.); "
+    "Lösungen Seiten 811 – 812 (16. Aufl.)",
+])
+
 _diy("SW12.DIY", [
     "Papula Band 1, Kapitel V, Abschnitt 10.2 (Flächenberechnung) — Seiten 501 – 505 (14. Aufl.), "
     "513 – 524 (16. Aufl.)",
@@ -1033,10 +1078,10 @@ def _lookup():
     """Alle Verfahren, die als `method` vorkommen dürfen."""
     from ..rechnen import (analysis, derivative, integration, kurve, limits, numerik, optimierung,
                            reihen, stammfunktion, steigung, substituieren, partiell, uneigentlich,
-                           anwendungen)
+                           anwendungen, numint)
     table = {}
     for mod in (steigung, limits, derivative, analysis, numerik, kurve, reihen, optimierung,
-                integration, stammfunktion, substituieren, partiell, uneigentlich, anwendungen):
+                integration, stammfunktion, substituieren, partiell, uneigentlich, anwendungen, numint):
         for name in dir(mod):
             if not name.startswith("_") and callable(getattr(mod, name)):
                 table[name] = getattr(mod, name)
@@ -1094,6 +1139,8 @@ _ARGS: dict[str, list[str]] = {
     "area_between": ["f", "g"],
     "rotation_volume": ["f", "a", "b"],
     "arc_length": ["f", "a", "b"],
+    "quadrature": ["f", "a", "b"],
+    "monte_carlo": ["f", "a", "b"],
     "surface_area": ["f", "a", "b"],
     "substitution": ["f", "u"],
     "substitution_inverse": ["f", "x_of_t", "a", "b", "t_limits"],

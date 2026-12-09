@@ -65,7 +65,7 @@ from PySide6.QtCore import (QBuffer, QByteArray, QEasingCurve, QIODevice, QObjec
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontInfo, QFontMetricsF,
                            QGuiApplication, QImage, QMovie, QPainter, QPen,
                            QPixmap, QRadialGradient)
-from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame,
+from PySide6.QtWidgets import (QApplication, QGridLayout, QDialog, QFileDialog, QFrame,
                                QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QHBoxLayout,
                                QLabel, QStyle, QStyleOption,
                                QLineEdit, QMainWindow, QMenu, QProgressBar,
@@ -244,7 +244,7 @@ def friendly_error(exc: BaseException) -> str:
 # gibt das anakit-Ergebnis zurück oder wirft einen InputError.
 
 PAGE_KEYS = ("steigung", "limits", "derivative", "curve", "numerik", "hoeher", "optimierung", "integral",
-             "hauptsatz", "substitution", "partiell", "anwendungen")
+             "hauptsatz", "substitution", "partiell", "anwendungen", "numint")
 
 STEIGUNG_METHODS = [("sek12", "Sekante", "Sekante durch die Stellen x₁ und x₂"),
                     ("sekh", "Sekante (h)", "Differenzenquotient an x₀ mit Abstand h"),
@@ -320,6 +320,11 @@ ANWEND_ACTIONS = [("between", "Fläche zwischen", "Fläche zwischen den Graphen 
                   ("volume", "Volumen", "Rotationskörper: V = π ∫ f² dx (SW12)"),
                   ("arc", "Bogenlänge", "s = ∫ √(1 + f′²) dx (SW12)"),
                   ("surface", "Mantelfläche", "M = 2π ∫ f √(1 + f′²) dx (SW12)")]
+
+NUMINT_ACTIONS = [("rechteck", "Rechteck", "A ≈ h (y₁ + … + yₙ) (Folie 5)"),
+                  ("trapez", "Trapez", "A ≈ h (y₀/2 + y₁ + … + yₙ₋₁ + yₙ/2) (Folie 7)"),
+                  ("simpson", "Simpson", "A ≈ h/3 (y₀ + 4y₁ + 2y₂ + … + 4yₙ₋₁ + yₙ), n gerade (Folie 9)"),
+                  ("mc", "Monte Carlo", "Trefferanteil zufälliger Punkte mal Rechteckfläche (Folie 13)")]
 
 #: Beispiele je Seite: (Name, Eingaben als Wörterbuch). Wer eine Seite
 #: öffnet, kann sie durchklicken — und der Test rechnet jede einzelne.
@@ -437,6 +442,14 @@ EXAMPLES: dict[str, list[tuple[str, dict]]] = {
         ("Bogenlänge x² auf [0, 1] (eigenes Beispiel)", dict(f="x^2", a="0", b="1", action="arc")),
         ("Mantelfläche y = x auf [0, 1] (eigenes Beispiel)", dict(f="x", a="0", b="1", axis="x", action="surface")),
     ],
+    # SW13: Notizen aus dem Unterricht (siehe Aufgaben SW13)
+    "numint": [
+        ("Trapez (1 − e⁻ˣ)/x auf [1, 2], n = 10", dict(f="(1-exp(-x))/x", a="1", b="2", n="10", action="trapez")),
+        ("Simpson (1 − e⁻ˣ)/x auf [1, 2], n = 8", dict(f="(1-exp(-x))/x", a="1", b="2", n="8", action="simpson")),
+        ("Bogenlänge cos: √(1 + sin²x) auf [0, π/2]", dict(f="sqrt(1+sin(x)^2)", a="0", b="pi/2", n="10", action="simpson")),
+        ("Rechteck (1 − e⁻ˣ)/x, n = 10 (eigenes Beispiel)", dict(f="(1-exp(-x))/x", a="1", b="2", n="10", action="rechteck")),
+        ("Monte Carlo √x auf [0, 1] (eigenes Beispiel)", dict(f="sqrt(x)", a="0", b="1", N="2000", action="mc")),
+    ],
 }
 
 DEFAULTS: dict[str, dict] = {
@@ -456,6 +469,7 @@ DEFAULTS: dict[str, dict] = {
     "substitution": dict(f="x cos(x^2)", u="x^2", x_of_t="sin(t)", a="", b="", ta="0", tb="pi/2", action="u"),
     "partiell": dict(f="x e^x", u="", a="", b="", n="4", action="parts"),
     "anwendungen": dict(f="x^3-4x", g="x^2+2x", a="", b="", t="0", axis="x", action="between"),
+    "numint": dict(f="(1-exp(-x))/x", a="1", b="2", n="10", N="2000", action="trapez"),
 }
 
 
@@ -772,7 +786,23 @@ def calc_anwendungen(p: dict):
     raise InputError("Unbekannte Aktion.")
 
 
-CALC = {"substitution": calc_substitution, "partiell": calc_partiell, "anwendungen": calc_anwendungen,
+def calc_numint(p: dict):
+    action = p.get("action", "trapez")
+    f = _text(p, "f", "die Funktion f")
+    a, b = _val(p, "a", "die untere Grenze a"), _val(p, "b", "die obere Grenze b")
+    if not float(a) < float(b):
+        raise InputError("Für das Integral muss a kleiner als b sein.")
+    key = "N" if action == "mc" else "n"
+    try:
+        n = int((p.get(key) or "").strip())
+    except ValueError:
+        raise InputError(f"{key} muss eine ganze Zahl sein.") from None
+    if action == "mc":
+        return _run(lambda: ak.monte_carlo(f, a, b, n))
+    return _run(lambda: ak.quadrature(f, a, b, n, action))
+
+
+CALC = {"numint": calc_numint, "substitution": calc_substitution, "partiell": calc_partiell, "anwendungen": calc_anwendungen,
         "steigung": calc_steigung, "limits": calc_limits,
         "derivative": calc_derivative, "curve": calc_curve,
         "numerik": calc_numerik, "hoeher": calc_hoeher,
@@ -1767,6 +1797,14 @@ def wolfram_checks_optimierung(appid, p, res, ask=None) -> WolframReport:
     return report
 
 
+def wolfram_checks_numint(appid, p, res, ask=None) -> WolframReport:
+    report = WolframReport()
+    report.checks.append(Check("Näherung", "info", ours=f"{res.value:.10g}",
+                               note="Eine Näherung trifft den exakten Wert nicht; den Vergleich mit "
+                                    "∫ₐᵇ f dx zeigt der Rechenweg (Fehler)."))
+    return report
+
+
 def wolfram_checks_integral(appid, p, res, ask=None) -> WolframReport:
     report = WolframReport()
     value = getattr(res, "limit", None) if hasattr(res, "limit") else getattr(res, "value", None)
@@ -1809,7 +1847,7 @@ def wolfram_checks_wert(appid, p, res, ask=None) -> WolframReport:
 
 
 WOLFRAM_CHECKS = {"substitution": wolfram_checks_wert, "partiell": wolfram_checks_wert,
-                  "anwendungen": wolfram_checks_wert,
+                  "anwendungen": wolfram_checks_wert, "numint": wolfram_checks_numint,
                   "steigung": wolfram_checks_steigung, "limits": wolfram_checks_limits,
                   "derivative": wolfram_checks_derivative, "curve": wolfram_checks_curve,
                   "numerik": wolfram_checks_numerik, "hoeher": wolfram_checks_hoeher,
@@ -1846,6 +1884,7 @@ def wolfram_subtitle(page: str) -> str:
         "partiell": "Vergleicht den Wert des bestimmten Integrals mit Wolfram|Alpha.",
         "anwendungen": "Vergleicht uneigentliche Integrale mit Wolfram|Alpha; bei Fläche, Volumen, "
                        "Bogenlänge und Mantelfläche gibt es keinen automatischen Vergleich.",
+        "numint": "Näherungsverfahren: der Rechenweg vergleicht selbst mit dem Integral.",
     }[page]
 
 
@@ -2178,6 +2217,7 @@ class StepVM:
     detail: "list[tuple[str, str]]"
     items: "list[ItemVM]"
     note: str
+    table: "list[list[str]] | None" = None
 
 
 @dataclass
@@ -2200,7 +2240,7 @@ def build_vm(result, decimal: bool = False) -> ResultVM:
             index=index, title=step.title, rule=step.rule or "",
             detail=split_math(step.detail) if step.detail else [],
             items=[item_vm(n, o, decimal, digits) for n, o in step.items],
-            note=step.note or ""))
+            note=step.note or "", table=getattr(step, "table", None)))
     return ResultVM(
         title=tex_to_text(result.title),
         summary=split_math(result.summary) if result.summary else [],
@@ -2767,6 +2807,110 @@ class FormulaLabel(QWidget):
             y += h + self.gap * scale
 
 
+#: Mathe-Tastatur: (Taste, eingefügter Text, Cursor zurück um so viele Zeichen).
+#: Eingefügt wird die Schreibweise, die parse() versteht; die Taste zeigt das Zeichen wie in LaTeX.
+MATH_KEYS = [
+    [("x²", "^2", 0), ("xⁿ", "^()", 1), ("√", "sqrt()", 1), ("ⁿ√", "root(,)", 2), ("a⁄b", "()/()", 4),
+     ("|x|", "abs()", 1), ("(", "(", 0), (")", ")", 0), ("·", "*", 0)],
+    [("eˣ", "e^()", 1), ("ln", "ln()", 1), ("log_b", "log(,)", 2), ("π", "pi", 0), ("e", "e", 0),
+     ("∞", "oo", 0), ("−∞", "-oo", 0), ("x", "x", 0), ("t", "t", 0)],
+    [("sin", "sin()", 1), ("cos", "cos()", 1), ("tan", "tan()", 1), ("cot", "cot()", 1),
+     ("arcsin", "arcsin()", 1), ("arccos", "arccos()", 1), ("arctan", "arctan()", 1),
+     ("sinh", "sinh()", 1), ("cosh", "cosh()", 1)],
+]
+
+
+class MathKeyboard(QWidget):
+    """
+    Tasten für spezielle Operatoren. Fügt in das Eingabefeld ein, das gerade den Fokus hat
+    (sonst in `fallback`); die Tasten nehmen selbst keinen Fokus, damit das Feld aktiv bleibt.
+    """
+
+    COLS = 7
+
+    def __init__(self, fallback: QLineEdit):
+        super().__init__()
+        self.fallback = fallback
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 8, 0, 0)
+        grid.setSpacing(4)
+        keys = [k for row in MATH_KEYS for k in row]
+        for i, (cap, text, back) in enumerate(keys):
+            b = QPushButton(cap)
+            b.setObjectName("mathkey")
+            b.setFont(FONTS.f(12))
+            b.setFixedHeight(34)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setToolTip(f"fügt {text} ein")
+            b.clicked.connect(lambda _=False, t=text, k=back: self.press(t, k))
+            grid.addWidget(b, i // self.COLS, i % self.COLS)
+
+    def target(self) -> QLineEdit:
+        w = QApplication.focusWidget()
+        return w if isinstance(w, QLineEdit) and self.window().isAncestorOf(w) else self.fallback
+
+    def press(self, text: str, back: int):
+        ed = self.target()
+        ed.insert(text)
+        ed.setCursorPosition(ed.cursorPosition() - back)
+        ed.setFocus()
+
+
+class ValueTable(QWidget):
+    """
+    Wertetabelle wie in den Notizen (SW13): Spalten k, x_k und je Teilsumme eine; eine Zickzack-Linie
+    verbindet die y-Werte Zeile für Zeile über die Spalten, unten stehen die Summen.
+    """
+
+    ROW, PAD = 24, 12
+
+    def __init__(self, rows):
+        super().__init__()
+        self.rows = rows
+        self.font_ = FONTS.f(11, QFont.Normal, False, True)
+        fm = QFontMetricsF(self.font_)
+        self.widths = [max(fm.horizontalAdvance(r[c]) for r in rows) + 2 * self.PAD
+                       for c in range(len(rows[0]))]
+        self.setMinimumSize(int(sum(self.widths)) + 2, self.ROW * len(rows) + 4)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setFont(self.font_)
+        R, n = self.ROW, len(self.rows)
+        xs = [0.0]
+        for w in self.widths:
+            xs.append(xs[-1] + w)
+        hair, accent = QColor(T["hair"]), QColor(T["blue"])
+        p.setPen(QPen(hair, 1))
+        for x0 in xs[1:-1]:                       # senkrechte Linien zwischen den Spalten
+            p.drawLine(int(x0), 0, int(x0), R * n)
+        p.setPen(QPen(QColor(T["text"]), 1.2))
+        p.drawLine(0, R, int(xs[-1]), R)          # unter dem Kopf
+        p.drawLine(0, R * (n - 1), int(xs[-1]), R * (n - 1))   # über den Summen
+        pts = []
+        for i, row in enumerate(self.rows):
+            for c, txt in enumerate(row):
+                if not txt:
+                    continue
+                head = i in (0, n - 1)
+                p.setPen(QColor(T["text"] if c < 2 or head else T["blue"]))
+                p.drawText(int(xs[c] + self.PAD), i * R, int(self.widths[c] - 2 * self.PAD), R,
+                           Qt.AlignVCenter | (Qt.AlignLeft if head else Qt.AlignRight), txt)
+                if 0 < i < n - 1 and c >= 2:
+                    tw = QFontMetricsF(self.font_).horizontalAdvance(txt)
+                    right = xs[c + 1] - self.PAD
+                    pts.append((right - tw - 4, right + 4, i * R + R / 2))
+        p.setPen(QPen(accent, 1.1))
+        for (l1, r1, y1), (l2, r2, y2) in zip(pts, pts[1:]):   # Zickzack über die Spalten
+            if l1 < l2:                            # nach rechts: vom Ende zum Anfang
+                p.drawLine(int(r1), int(y1), int(l2), int(y2))
+            elif l1 > l2:
+                p.drawLine(int(l1), int(y1), int(r2), int(y2))
+        p.end()
+
+
 class FlowBox(QWidget):
     """Legt Kinder nebeneinander und bricht in eine neue Zeile, wenn der Platz fehlt."""
 
@@ -2930,6 +3074,8 @@ class ResultView(QScrollArea):
             for item in step.items:
                 flow.add(FormulaLabel(item, MATH_PX["item"]))
             lay.addWidget(flow)
+        if step.table:
+            lay.addWidget(ValueTable(step.table))
         if step.note:
             lay.addWidget(label(step.note, 10, "ter", wrap=True))
         return card
@@ -3292,6 +3438,8 @@ ANIM_SCENES = {
     "numerik": {"Bisektion": "bisection", "Newton-Verfahren": "newton"},
     "hoeher": {"Taylor-Polynome": "taylor"},
     "integral": {"Riemann-Summen": "riemann"},
+    "numint": {"Rechteckregel": "rectangle_rule", "Trapezregel": "trapezoid_rule",
+               "Simpson-Regel": "simpson_rule", "Monte Carlo": "monte_carlo"},
 }
 
 
@@ -4239,6 +4387,18 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
             kw["x0"] = float(x0)
         except Exception as exc:
             return f"Die Animation braucht eine Stelle x₀: {exc}"
+    if page == "numint":
+        want = {"rechteck": "rectangle_rule", "trapez": "trapezoid_rule", "simpson": "simpson_rule",
+                "mc": "monte_carlo"}[p.get("action", "trapez")]
+        if scene != want:
+            return "Diese Animation passt nicht zur gewählten Regel."
+        try:
+            kw["a"] = float(read_number(p.get("a") or "", "die untere Grenze a"))
+            kw["b"] = float(read_number(p.get("b") or "", "die obere Grenze b"))
+            kw["n"] = min(int(p.get("N" if scene == "monte_carlo" else "n") or 0),
+                          800 if scene == "monte_carlo" else 16)
+        except Exception as exc:
+            return f"Die Animation braucht a, b und n: {exc}"
     if scene == "riemann":
         if page != "integral" or p.get("action") != "sums":
             return "Die Riemann-Summen gibt es bei »Rechtecksummen« auf der Seite Integral."
@@ -4400,11 +4560,32 @@ class AnalysisPage(OrbPage):
         self.dd_history.picked.connect(self.load_history)
         self.dd_history.setEnabled(False)
         row.addWidget(self.dd_history)
+        self.keyboard = MathKeyboard(self.f_edit)
+        self.keyboard.setVisible(bool(einstellung("tastatur", False, bool)))
+        self.kb_toggle = kb = QPushButton("Tastatur")
+        kb.setObjectName("kbtoggle")
+        kb.setCheckable(True)
+        kb.setChecked(not self.keyboard.isHidden())
+        kb.setFont(FONTS.f(11))
+        kb.setFixedHeight(30)
+        kb.setCursor(Qt.PointingHandCursor)
+        kb.setFocusPolicy(Qt.NoFocus)
+        kb.setToolTip("Tasten für √, π, ∞, sin, ln … ein- oder ausblenden")
+        kb.clicked.connect(self.toggle_keyboard)
+        row.addWidget(kb)
         row.addStretch(1)
         lay.addLayout(row)
+        lay.addWidget(self.keyboard)
         self.lbl_err = label("", 11, "red", wrap=True)
         self.lbl_err.hide()
         lay.addWidget(self.lbl_err)
+
+    def toggle_keyboard(self, *_):
+        on = self.keyboard.isHidden()
+        for page in getattr(self.window(), "pages", [self]):   # auf allen Seiten gleich
+            page.keyboard.setVisible(on)
+            page.kb_toggle.setChecked(on)
+        QSettings("anakit", "app").setValue("tastatur", on)
 
     def _build_action_card(self, left: QVBoxLayout):
         self.card_action = Card(pad=24)
@@ -5447,9 +5628,33 @@ class AnwendungenPage(AnalysisPage):
         return f"{p.get('f')} · {act}"
 
 
+class NumintPage(AnalysisPage):
+    KEY = "numint"
+    TITLE = "Numerische Integration"
+    LEDE = ("Rechteck-, Trapez- und Simpson-Regel mit Wertetabelle, dazu Monte Carlo. "
+            "h = (b − a)/n, xₖ = a + k h, yₖ = f(xₖ).")
+    ACTIONS = NUMINT_ACTIONS
+    SEG_PAD = 14
+
+    def build_form(self):
+        self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+        if self.p.get("action") == "mc":
+            self.field_row("Punkte", [("N", "N")], width=100)
+            self.note_row("Nur für f ≥ 0 auf [a, b]; der Fehler fällt wie 1/√N.")
+        else:
+            self.field_row("Streifen", [("n", "n")], width=100)
+            self.note_row("Simpson: n gerade (n/2 Doppelstreifen)."
+                          if self.p.get("action") == "simpson" else "n Streifen der Breite h.")
+
+    def describe(self) -> str:
+        p = self.result_p or self.p
+        act = next((sh for k, sh, _ in NUMINT_ACTIONS if k == p.get("action")), "")
+        return f"{p.get('f')} · {act}"
+
+
 PAGE_CLASSES = [SteigungPage, LimitsPage, DerivativePage, CurvePage, NumerikPage, HoeherePage,
                 OptimierungPage, IntegralPage, HauptsatzPage, SubstitutionPage, PartiellPage,
-                AnwendungenPage]
+                AnwendungenPage, NumintPage]
 
 
 # ==========================================================================
@@ -5525,6 +5730,7 @@ NAV = [
     ("SW 10 · Substitution", [("Substitution", "Substitution")]),
     ("SW 11 · Partielle Integration", [("Partielle Integration", "Partielle Integration")]),
     ("SW 11, 12 · Anwendungen", [("Anwendungen", "Anwendungen")]),
+    ("SW 13 · Numerische Integration", [("Numerische Integration", "Numerische Integration")]),
 ]
 NAV_FLAT = [e for _, entries in NAV for e in entries]
 START = len(PAGE_CLASSES)      # Stapel-Index der Startseite (hinter den Rechenseiten)
@@ -5807,6 +6013,15 @@ class MainWindow(QMainWindow):
         QPushButton#secondary:hover {{ background: {T['fill']}; }}
         QPushButton#secondary:pressed {{ background: {T['hair']}; }}
         QPushButton#secondary:disabled {{ color: {T['ter']}; border-color: {T['hair']}; }}
+        QPushButton#kbtoggle {{ background: {T['entry']}; color: {T['text']};
+            border: 1px solid {T['line']}; border-radius: {R_INPUT}px; padding: 0 12px; }}
+        QPushButton#kbtoggle:hover {{ background: {T['fill']}; }}
+        QPushButton#kbtoggle:checked {{ background: {T['text']}; color: {T['card']};
+            border-color: {T['text']}; }}
+        QPushButton#mathkey {{ background: {T['fill']}; color: {T['text']}; border: none;
+            border-radius: {R_INPUT}px; padding: 0 8px; }}
+        QPushButton#mathkey:hover {{ background: {T['hair']}; }}
+        QPushButton#mathkey:pressed {{ background: {T['blue_soft']}; color: {T['blue']}; }}
         QPushButton#plain {{ background: transparent; color: {T['blue']};
             border: none; border-radius: 19px; padding: 0 10px; }}
         QPushButton#plain:hover {{ text-decoration: underline; }}

@@ -17,6 +17,7 @@ Deckt die Semesterwochen 1 bis 9 ab:
 | SW10 | Integrationsregeln I: Substitution (bestimmt, unbestimmt, x = φ(t)) | `rechnen/substituieren.py` |
 | SW11 | Partielle Integration, uneigentliche Integrale, Fläche zwischen Graphen | `rechnen/partiell.py`, `rechnen/uneigentlich.py`, `rechnen/anwendungen.py` |
 | SW12 | Anwendungen: Flächeninhalt (orientiert/absolut), Volumen, Bogenlänge, Mantelfläche | `rechnen/anwendungen.py` |
+| SW13 | Numerische Integration: Rechteck-, Trapez-, Simpson-Regel, Monte Carlo | `rechnen/numint.py` |
 
 ## Installieren
 
@@ -191,6 +192,23 @@ Um die y-Achse gilt Papulas Form (Körper zwischen Kurve und y-Achse, f streng m
 √(1 + f'²) keine Stammfunktion (z. B. sin), gibt anakit eine Näherung aus und kennzeichnet sie.
 TODO: ich konnte die Papula-Formeln nicht im Buch gegenprüfen; falls dort eine andere Form für die
 y-Achse steht, bitte vergleichen. Keine Animation und noch keine App-Seite (TODO).
+
+### SW13: Numerische Integration
+
+```python
+ak.quadrature("(1-exp(-x))/x", 1, 2, 10, "trapez")    # Notizen: h (½ Σ₁ + Σ₂) ≈ 0.52
+ak.quadrature("(1-exp(-x))/x", 1, 2, 8, "simpson")    # Notizen: h/3 (Σ₁ + 4Σ₂ + 2Σ₃) ≈ 0.522
+ak.quadrature("sqrt(1+sin(x)^2)", 0, "pi/2", 10, "simpson")  # Bogenlänge cos ≈ 1.91
+ak.quadrature("x", 0, 1, 4, "rechteck")               # h (y₁ + … + yₙ) = 0.625
+ak.monte_carlo("sqrt(x)", 0, 1, 10000)                # ≈ 2/3, Fehler ~ 1/√N
+ak.plot_quadrature("(1-exp(-x))/x", 1, 2, 8, "simpson")
+```
+
+Formeln von den Folien (h = (b − a)/n, xₖ = a + k h, yₖ = f(xₖ)); Rechenweg mit Wertetabelle und
+Teilsummen Σ₁, Σ₂, Σ₃ wie in den Notizen, dazu der Fehler gegen ∫ₐᵇ f dx. `n` zählt wie auf der Folie
+die Streifen (Simpson: n gerade); die Notizen zählen Doppelstreifen, 4 Doppelstreifen sind also n = 8.
+Gerechnet wird mit float wie in SW5. Newton-Cotes steht auf der Folie nur als Ausblick (in Klammern)
+und ist nicht umgesetzt. App-Seite «Numerische Integration», keine Animation.
 
 ## Die Übungsaufgaben
 

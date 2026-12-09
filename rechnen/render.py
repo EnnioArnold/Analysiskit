@@ -156,6 +156,8 @@ class Step:
     items: list[tuple[str, object]] = field(default_factory=list)
     note: str = ""
     rule: str = ""
+    #: Wertetabelle: Kopfzeile, Zeilen, letzte Zeile die Summen (Text je Zelle, "" = leer).
+    table: list[list[str]] | None = None
 
     def tex_items(self, decimal: bool, digits: int) -> str:
         parts = []
@@ -268,6 +270,12 @@ class Result:
                 items = step.html_items(self.decimal, self.digits)
                 if items:
                     parts.append(f"<div>{items}</div>")
+                if step.table:
+                    rows = "".join("<tr>" + "".join(
+                        f"<td style='border:1px solid #c7c7cc;padding:2px 10px;text-align:right'>"
+                        f"{html.escape(c)}</td>" for c in r) + "</tr>" for r in step.table)
+                    parts.append(f"<table style='border-collapse:collapse;margin-top:6px;"
+                                 f"font-family:Menlo,monospace;font-size:12px'>{rows}</table>")
                 if step.note:
                     parts.append(f"<div class='ak-n'>{html.escape(step.note)}</div>")
                 parts.append("</div>")
@@ -296,6 +304,8 @@ class Result:
             for label, obj in step.items:
                 name = f"{text_any(label)} = " if label else ""
                 lines.append(f"     {name}{text_any(obj, self.decimal, self.digits)}")
+            for row in step.table or []:
+                lines.append("     " + " │ ".join(f"{c or '·':>10}" for c in row))
         for label, obj in self.highlights:
             lines.append(f"  {text_any(label)} = {text_any(obj, self.decimal, self.digits)}")
         return "\n".join(lines)

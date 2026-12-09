@@ -45,7 +45,7 @@ for key, ex in EXERCISES.items():
     check(ex.title and ex.task, f"{key}: Titel oder Aufgabentext fehlt")
     repr(ex)
     check(isinstance(ex._repr_html_(), str), f"{key}: _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12", "SW13"):
     l = liste(w)
     check(len(l) >= 5, f"{w}: zu wenige Einträge")
     check(all(k.startswith(w + ".") for k in l), f"{w}: fremde Schlüssel")
@@ -55,8 +55,8 @@ check(liste("sw2") == liste("SW2"), "liste() ist nicht gross-/kleinschreibungsfe
 check(len(liste()) == len(EXERCISES), "liste() ohne Woche")
 check(aufgabe("sw1.4") is aufgabe("SW1.4"), "aufgabe() klein geschrieben")
 try:
-    liste("SW13")
-    check(False, "liste('SW13') hätte scheitern müssen")
+    liste("SW14")
+    check(False, "liste('SW14') hätte scheitern müssen")
 except KeyError:
     pass
 
@@ -85,7 +85,7 @@ for k in ("SW1.1", "SW1.3", "SW1.4", "SW1.5a", "SW1.5b", "SW1.6a", "SW1.6b", "SW
           "SW10.8", "SW10.9", "SW11.1", "SW11.2", "SW11.3", "SW11.4", "SW11.5", "SW11.6",
           "SW11.7", "SW11.8", "SW11.9", "SW11.10", "SW11.11",
           "SW12.1", "SW12.2", "SW12.3", "SW12.4", "SW12.5", "SW12.6", "SW12.7", "SW12.8",
-          "SW12.9", "SW12.10"):
+          "SW12.9", "SW12.10", "SW13.1", "SW13.2", "SW13.3", "SW13.4", "SW13.5", "SW13.6"):
     check(k in EXERCISES, f"Pflichtaufgabe {k} fehlt")
 
 # Leseliste
@@ -117,7 +117,7 @@ for key, res in alle.items():
     check(getattr(res, "steps", None), f"{key}: Ergebnis ohne Schritte")
     repr(res)
     check(isinstance(res._repr_html_(), str), f"{key}: Ergebnis _repr_html_")
-for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12"):
+for w in ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "SW10", "SW11", "SW12", "SW13"):
     check(set(loese_alle(w)) == {k for k in rechen if k.startswith(w + ".")}, f"loese_alle({w})")
 
 # --------------------------------------------------------------------------
@@ -440,6 +440,14 @@ check(gleich(val("SW12.6").value, sp.Rational(14, 3)), "SW12.6: 14/3")
 check(val("SW12.7").exact is None and abs(float(val("SW12.7").value) - 3.8201977890) < 1e-8, "SW12.7: numerisch")
 check(val("SW12.8").value == sp.pi * sp.sqrt(2), "SW12.8: π√2")
 check(gleich(val("SW12.10").value, sp.pi * (5 * sp.sqrt(5) - 1) / 6), "SW12.10: π(5√5 − 1)/6")
+
+# SW13: Werte aus den Notizen (gerundet) und eigene Beispiele
+check(round(val("SW13.1").value, 2) == 0.52 and abs(val("SW13.1").sums["Σ₂"] - 4.695) < 1e-3, "SW13.1: 0.52")
+check(round(val("SW13.2").value, 3) == 0.523 and abs(val("SW13.2").sums["Σ₂"] - 2.088) < 2e-3, "SW13.2: 0.522")
+check(abs(val("SW13.3").value - 1.908) < 5e-3, "SW13.3: 1.908")
+check(val("SW13.4").value < val("SW13.1").value and abs(val("SW13.4").value - 0.5128) < 1e-4, "SW13.4")
+check(abs(val("SW13.5").value - 1 / 3) < 1e-12, "SW13.5: exakt 1/3")
+check(abs(val("SW13.6").value - 2 / 3) < 0.02, "SW13.6: ≈ 2/3")
 
 print()
 if FAILS:
