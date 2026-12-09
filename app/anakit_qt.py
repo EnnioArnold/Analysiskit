@@ -3389,6 +3389,8 @@ ANIM_SCENES = {
     "numerik": {"Bisektion": "bisection", "Newton-Verfahren": "newton"},
     "hoeher": {"Taylor-Polynome": "taylor"},
     "integral": {"Riemann-Summen": "riemann"},
+    "numint": {"Rechteckregel": "rectangle_rule", "Trapezregel": "trapezoid_rule",
+               "Simpson-Regel": "simpson_rule", "Monte Carlo": "monte_carlo"},
 }
 
 
@@ -4294,7 +4296,7 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
     if ak_anim is None:
         return ("Die Animation (anim.py) ist in diesem Ordner nicht vorhanden. "
                 "Sie ist freiwillig; alles andere funktioniert auch ohne.")
-    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen", "numint")
+    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen")
             or (page == "numerik" and p.get("action") not in ("bisect", "newton"))):
         return ("Zu dieser Seite gibt es noch keine Animation — Rechenweg und Zeichnung "
                 "zeigen das Ergebnis.")
@@ -4329,6 +4331,18 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
             kw["x0"] = float(x0)
         except Exception as exc:
             return f"Die Animation braucht eine Stelle x₀: {exc}"
+    if page == "numint":
+        want = {"rechteck": "rectangle_rule", "trapez": "trapezoid_rule", "simpson": "simpson_rule",
+                "mc": "monte_carlo"}[p.get("action", "trapez")]
+        if scene != want:
+            return "Diese Animation passt nicht zur gewählten Regel."
+        try:
+            kw["a"] = float(read_number(p.get("a") or "", "die untere Grenze a"))
+            kw["b"] = float(read_number(p.get("b") or "", "die obere Grenze b"))
+            kw["n"] = min(int(p.get("N" if scene == "monte_carlo" else "n") or 0),
+                          800 if scene == "monte_carlo" else 16)
+        except Exception as exc:
+            return f"Die Animation braucht a, b und n: {exc}"
     if scene == "riemann":
         if page != "integral" or p.get("action") != "sums":
             return "Die Riemann-Summen gibt es bei »Rechtecksummen« auf der Seite Integral."
