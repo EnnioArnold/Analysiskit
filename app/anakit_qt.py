@@ -245,7 +245,7 @@ def friendly_error(exc: BaseException) -> str:
 # gibt das anakit-Ergebnis zurück oder wirft einen InputError.
 
 PAGE_KEYS = ("steigung", "limits", "derivative", "curve", "numerik", "hoeher", "optimierung", "integral",
-             "hauptsatz", "substitution", "partiell", "anwendungen")
+             "hauptsatz", "substitution", "partiell", "anwendungen", "numint")
 
 STEIGUNG_METHODS = [("sek12", "Sekante", "Sekante durch die Stellen x₁ und x₂"),
                     ("sekh", "Sekante (h)", "Differenzenquotient an x₀ mit Abstand h"),
@@ -321,6 +321,11 @@ ANWEND_ACTIONS = [("between", "Fläche zwischen", "Fläche zwischen den Graphen 
                   ("volume", "Volumen", "Rotationskörper: V = π ∫ f² dx (SW12)"),
                   ("arc", "Bogenlänge", "s = ∫ √(1 + f′²) dx (SW12)"),
                   ("surface", "Mantelfläche", "M = 2π ∫ f √(1 + f′²) dx (SW12)")]
+
+NUMINT_ACTIONS = [("rechteck", "Rechteck", "A ≈ h (y₁ + … + yₙ) (Folie 5)"),
+                  ("trapez", "Trapez", "A ≈ h (y₀/2 + y₁ + … + yₙ₋₁ + yₙ/2) (Folie 7)"),
+                  ("simpson", "Simpson", "A ≈ h/3 (y₀ + 4y₁ + 2y₂ + … + 4yₙ₋₁ + yₙ), n gerade (Folie 9)"),
+                  ("mc", "Monte Carlo", "Trefferanteil zufälliger Punkte mal Rechteckfläche (Folie 13)")]
 
 #: Beispiele je Seite: (Name, Eingaben als Wörterbuch). Wer eine Seite
 #: öffnet, kann sie durchklicken — und der Test rechnet jede einzelne.
@@ -438,6 +443,14 @@ EXAMPLES: dict[str, list[tuple[str, dict]]] = {
         ("Bogenlänge x² auf [0, 1] (eigenes Beispiel)", dict(f="x^2", a="0", b="1", action="arc")),
         ("Mantelfläche y = x auf [0, 1] (eigenes Beispiel)", dict(f="x", a="0", b="1", axis="x", action="surface")),
     ],
+    # SW13: Notizen aus dem Unterricht (siehe Aufgaben SW13)
+    "numint": [
+        ("Trapez (1 − e⁻ˣ)/x auf [1, 2], n = 10", dict(f="(1-exp(-x))/x", a="1", b="2", n="10", action="trapez")),
+        ("Simpson (1 − e⁻ˣ)/x auf [1, 2], n = 8", dict(f="(1-exp(-x))/x", a="1", b="2", n="8", action="simpson")),
+        ("Bogenlänge cos: √(1 + sin²x) auf [0, π/2]", dict(f="sqrt(1+sin(x)^2)", a="0", b="pi/2", n="10", action="simpson")),
+        ("Rechteck (1 − e⁻ˣ)/x, n = 10 (eigenes Beispiel)", dict(f="(1-exp(-x))/x", a="1", b="2", n="10", action="rechteck")),
+        ("Monte Carlo √x auf [0, 1] (eigenes Beispiel)", dict(f="sqrt(x)", a="0", b="1", N="2000", action="mc")),
+    ],
 }
 
 DEFAULTS: dict[str, dict] = {
@@ -457,6 +470,7 @@ DEFAULTS: dict[str, dict] = {
     "substitution": dict(f="x cos(x^2)", u="x^2", x_of_t="sin(t)", a="", b="", ta="0", tb="pi/2", action="u"),
     "partiell": dict(f="x e^x", u="", a="", b="", n="4", action="parts"),
     "anwendungen": dict(f="x^3-4x", g="x^2+2x", a="", b="", t="0", axis="x", action="between"),
+    "numint": dict(f="(1-exp(-x))/x", a="1", b="2", n="10", N="2000", action="trapez"),
 }
 
 
@@ -773,7 +787,23 @@ def calc_anwendungen(p: dict):
     raise InputError("Unbekannte Aktion.")
 
 
-CALC = {"substitution": calc_substitution, "partiell": calc_partiell, "anwendungen": calc_anwendungen,
+def calc_numint(p: dict):
+    action = p.get("action", "trapez")
+    f = _text(p, "f", "die Funktion f")
+    a, b = _val(p, "a", "die untere Grenze a"), _val(p, "b", "die obere Grenze b")
+    if not float(a) < float(b):
+        raise InputError("Für das Integral muss a kleiner als b sein.")
+    key = "N" if action == "mc" else "n"
+    try:
+        n = int((p.get(key) or "").strip())
+    except ValueError:
+        raise InputError(f"{key} muss eine ganze Zahl sein.") from None
+    if action == "mc":
+        return _run(lambda: ak.monte_carlo(f, a, b, n))
+    return _run(lambda: ak.quadrature(f, a, b, n, action))
+
+
+CALC = {"numint": calc_numint, "substitution": calc_substitution, "partiell": calc_partiell, "anwendungen": calc_anwendungen,
         "steigung": calc_steigung, "limits": calc_limits,
         "derivative": calc_derivative, "curve": calc_curve,
         "numerik": calc_numerik, "hoeher": calc_hoeher,
@@ -1768,6 +1798,14 @@ def wolfram_checks_optimierung(appid, p, res, ask=None) -> WolframReport:
     return report
 
 
+def wolfram_checks_numint(appid, p, res, ask=None) -> WolframReport:
+    report = WolframReport()
+    report.checks.append(Check("Näherung", "info", ours=f"{res.value:.10g}",
+                               note="Eine Näherung trifft den exakten Wert nicht; den Vergleich mit "
+                                    "∫ₐᵇ f dx zeigt der Rechenweg (Fehler)."))
+    return report
+
+
 def wolfram_checks_integral(appid, p, res, ask=None) -> WolframReport:
     report = WolframReport()
     value = getattr(res, "limit", None) if hasattr(res, "limit") else getattr(res, "value", None)
@@ -1810,7 +1848,7 @@ def wolfram_checks_wert(appid, p, res, ask=None) -> WolframReport:
 
 
 WOLFRAM_CHECKS = {"substitution": wolfram_checks_wert, "partiell": wolfram_checks_wert,
-                  "anwendungen": wolfram_checks_wert,
+                  "anwendungen": wolfram_checks_wert, "numint": wolfram_checks_numint,
                   "steigung": wolfram_checks_steigung, "limits": wolfram_checks_limits,
                   "derivative": wolfram_checks_derivative, "curve": wolfram_checks_curve,
                   "numerik": wolfram_checks_numerik, "hoeher": wolfram_checks_hoeher,
@@ -1847,6 +1885,7 @@ def wolfram_subtitle(page: str) -> str:
         "partiell": "Vergleicht den Wert des bestimmten Integrals mit Wolfram|Alpha.",
         "anwendungen": "Vergleicht uneigentliche Integrale mit Wolfram|Alpha; bei Fläche, Volumen, "
                        "Bogenlänge und Mantelfläche gibt es keinen automatischen Vergleich.",
+        "numint": "Näherungsverfahren: der Rechenweg vergleicht selbst mit dem Integral.",
     }[page]
 
 
@@ -4198,7 +4237,7 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
     if ak_anim is None:
         return ("Die Animation (anim.py) ist in diesem Ordner nicht vorhanden. "
                 "Sie ist freiwillig; alles andere funktioniert auch ohne.")
-    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen")
+    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen", "numint")
             or (page == "numerik" and p.get("action") not in ("bisect", "newton"))):
         return ("Zu dieser Seite gibt es noch keine Animation — Rechenweg und Zeichnung "
                 "zeigen das Ergebnis.")
@@ -5441,9 +5480,33 @@ class AnwendungenPage(AnalysisPage):
         return f"{p.get('f')} · {act}"
 
 
+class NumintPage(AnalysisPage):
+    KEY = "numint"
+    TITLE = "Numerische Integration"
+    LEDE = ("Rechteck-, Trapez- und Simpson-Regel mit Wertetabelle, dazu Monte Carlo. "
+            "h = (b − a)/n, xₖ = a + k h, yₖ = f(xₖ).")
+    ACTIONS = NUMINT_ACTIONS
+    SEG_PAD = 14
+
+    def build_form(self):
+        self.field_row("Grenzen", [("a", "a"), ("b", "b")], width=100)
+        if self.p.get("action") == "mc":
+            self.field_row("Punkte", [("N", "N")], width=100)
+            self.note_row("Nur für f ≥ 0 auf [a, b]; der Fehler fällt wie 1/√N.")
+        else:
+            self.field_row("Streifen", [("n", "n")], width=100)
+            self.note_row("Simpson: n gerade (n/2 Doppelstreifen)."
+                          if self.p.get("action") == "simpson" else "n Streifen der Breite h.")
+
+    def describe(self) -> str:
+        p = self.result_p or self.p
+        act = next((sh for k, sh, _ in NUMINT_ACTIONS if k == p.get("action")), "")
+        return f"{p.get('f')} · {act}"
+
+
 PAGE_CLASSES = [SteigungPage, LimitsPage, DerivativePage, CurvePage, NumerikPage, HoeherePage,
                 OptimierungPage, IntegralPage, HauptsatzPage, SubstitutionPage, PartiellPage,
-                AnwendungenPage]
+                AnwendungenPage, NumintPage]
 
 
 # ==========================================================================
@@ -5519,6 +5582,7 @@ NAV = [
     ("SW 10 · Substitution", [("Substitution", "Substitution")]),
     ("SW 11 · Partielle Integration", [("Partielle Integration", "Partielle Integration")]),
     ("SW 11, 12 · Anwendungen", [("Anwendungen", "Anwendungen")]),
+    ("SW 13 · Numerische Integration", [("Numerische Integration", "Numerische Integration")]),
 ]
 NAV_FLAT = [e for _, entries in NAV for e in entries]
 START = len(PAGE_CLASSES)      # Stapel-Index der Startseite (hinter den Rechenseiten)
