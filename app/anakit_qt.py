@@ -2218,6 +2218,7 @@ class StepVM:
     detail: "list[tuple[str, str]]"
     items: "list[ItemVM]"
     note: str
+    table: "list[list[str]] | None" = None
 
 
 @dataclass
@@ -2240,7 +2241,7 @@ def build_vm(result, decimal: bool = False) -> ResultVM:
             index=index, title=step.title, rule=step.rule or "",
             detail=split_math(step.detail) if step.detail else [],
             items=[item_vm(n, o, decimal, digits) for n, o in step.items],
-            note=step.note or ""))
+            note=step.note or "", table=getattr(step, "table", None)))
     return ResultVM(
         title=tex_to_text(result.title),
         summary=split_math(result.summary) if result.summary else [],
@@ -2807,6 +2808,60 @@ class FormulaLabel(QWidget):
             y += h + self.gap * scale
 
 
+class ValueTable(QWidget):
+    """
+    Wertetabelle wie in den Notizen (SW13): Spalten k, x_k und je Teilsumme eine; eine Zickzack-Linie
+    verbindet die y-Werte Zeile für Zeile über die Spalten, unten stehen die Summen.
+    """
+
+    ROW, PAD = 24, 12
+
+    def __init__(self, rows):
+        super().__init__()
+        self.rows = rows
+        self.font_ = FONTS.f(11, QFont.Normal, False, True)
+        fm = QFontMetricsF(self.font_)
+        self.widths = [max(fm.horizontalAdvance(r[c]) for r in rows) + 2 * self.PAD
+                       for c in range(len(rows[0]))]
+        self.setMinimumSize(int(sum(self.widths)) + 2, self.ROW * len(rows) + 4)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setFont(self.font_)
+        R, n = self.ROW, len(self.rows)
+        xs = [0.0]
+        for w in self.widths:
+            xs.append(xs[-1] + w)
+        hair, accent = QColor(T["hair"]), QColor(T["blue"])
+        p.setPen(QPen(hair, 1))
+        for x0 in xs[1:-1]:                       # senkrechte Linien zwischen den Spalten
+            p.drawLine(int(x0), 0, int(x0), R * n)
+        p.setPen(QPen(QColor(T["text"]), 1.2))
+        p.drawLine(0, R, int(xs[-1]), R)          # unter dem Kopf
+        p.drawLine(0, R * (n - 1), int(xs[-1]), R * (n - 1))   # über den Summen
+        pts = []
+        for i, row in enumerate(self.rows):
+            for c, txt in enumerate(row):
+                if not txt:
+                    continue
+                head = i in (0, n - 1)
+                p.setPen(QColor(T["text"] if c < 2 or head else T["blue"]))
+                p.drawText(int(xs[c] + self.PAD), i * R, int(self.widths[c] - 2 * self.PAD), R,
+                           Qt.AlignVCenter | (Qt.AlignLeft if head else Qt.AlignRight), txt)
+                if 0 < i < n - 1 and c >= 2:
+                    tw = QFontMetricsF(self.font_).horizontalAdvance(txt)
+                    right = xs[c + 1] - self.PAD
+                    pts.append((right - tw - 4, right + 4, i * R + R / 2))
+        p.setPen(QPen(accent, 1.1))
+        for (l1, r1, y1), (l2, r2, y2) in zip(pts, pts[1:]):   # Zickzack über die Spalten
+            if l1 < l2:                            # nach rechts: vom Ende zum Anfang
+                p.drawLine(int(r1), int(y1), int(l2), int(y2))
+            elif l1 > l2:
+                p.drawLine(int(l1), int(y1), int(r2), int(y2))
+        p.end()
+
+
 class FlowBox(QWidget):
     """Legt Kinder nebeneinander und bricht in eine neue Zeile, wenn der Platz fehlt."""
 
@@ -2970,6 +3025,8 @@ class ResultView(QScrollArea):
             for item in step.items:
                 flow.add(FormulaLabel(item, MATH_PX["item"]))
             lay.addWidget(flow)
+        if step.table:
+            lay.addWidget(ValueTable(step.table))
         if step.note:
             lay.addWidget(label(step.note, 10, "ter", wrap=True))
         return card
