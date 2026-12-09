@@ -40,6 +40,7 @@ __all__ = [
     "plot_derivative", "plot_curve", "plot_limit",
     "plot_bisection", "plot_newton", "plot_taylor", "plot_riemann", "plot_area_function",
     "plot_substitution", "plot_improper", "plot_area_between", "plot_rotation",
+    "plot_quadrature", "plot_monte_carlo",
     "has_plotly", "plotly_function", "save_html", "COLORS",
 ]
 
@@ -1902,3 +1903,69 @@ def save_html(fig, path):
     else:
         raise TypeError("save_html erwartet eine Plotly- oder Matplotlib-Figur")
     return path
+
+
+def plot_quadrature(f, a, b, n=4, rule="trapez", xlim=None, dark=False):
+    """
+    Numerische Integration (Folien SW13, Seiten 5, 7, 9): der Graph von f und die Flächen, die
+    die Regel statt ∫ₐᵇ f dx summiert: Rechtecke (Höhe rechts), Trapeze oder Parabelbögen.
+    """
+    from ..rechnen.numint import quadrature
+    _m, plt = _plt()
+    th = _theme(dark)
+    res = quadrature(f, a, b, n, rule)
+    fn = _Fn(f)
+    fa, fb = float(sp.N(sp.sympify(a))), float(sp.N(sp.sympify(b)))
+    span = fb - fa
+    lo, hi = _xlim(xlim, None) or (fa - 0.1 * span, fb + 0.1 * span)
+    xs = np.linspace(fa, fb, res.n + 1)
+    ys = np.asarray(fn(xs), dtype=float)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.4), layout="constrained")
+        sc = _scan(fn, lo, hi)
+        style = dict(fc=th["grid"], ec=th["tan"], lw=1.1, zorder=2)
+        if res.rule == "rechteck":
+            ax.bar(xs[:-1], ys[1:], width=res.h, align="edge", **style)
+        elif res.rule == "trapez":
+            ax.fill_between(xs, ys, color=th["grid"], zorder=1)
+            ax.plot(xs, ys, color=th["tan"], lw=1.4, zorder=3)
+        else:
+            for k in range(0, res.n, 2):
+                px = xs[k:k + 3]
+                c = np.polyfit(px, ys[k:k + 3], 2)
+                t = np.linspace(px[0], px[-1], 60)
+                ax.fill_between(t, np.polyval(c, t), color=th["grid"], zorder=1)
+                ax.plot(t, np.polyval(c, t), color=th["tan"], lw=1.4, zorder=3)
+        if res.rule != "rechteck":
+            ax.vlines(xs, 0, ys, color=th["tan"], lw=0.9, zorder=2)
+        _draw(ax, th, sc, th["f"], lw=2.0, z=4)
+        ax.plot(xs, ys, "o", color=th["pt"], ms=3.5, zorder=5)
+        _style(ax, th, lo, hi, trig=fn.trig)
+        ax.set_ylim(*_auto_ylim(sc, include=[0]))
+        _title(ax, th, f"{res.title} mit n = {res.n}: {res.approx:.6g}")
+        return _finish(fig)
+
+
+def plot_monte_carlo(f, a, b, points, M, xlim=None, dark=False):
+    """Monte-Carlo-Integration (Folie SW13, Seite 13): Treffer unter dem Graphen, Fehlschüsse darüber."""
+    _m, plt = _plt()
+    th = _theme(dark)
+    fn = _Fn(f)
+    fa, fb = float(sp.N(sp.sympify(a))), float(sp.N(sp.sympify(b)))
+    span = fb - fa
+    lo, hi = _xlim(xlim, None) or (fa - 0.1 * span, fb + 0.1 * span)
+    pts = np.asarray([(px, py) for px, py, _ in points], dtype=float).reshape(-1, 2)
+    hit = np.asarray([h for *_, h in points], dtype=bool)
+    with plt.rc_context(th["rc"]):
+        fig, ax = plt.subplots(figsize=(7.4, 4.4), layout="constrained")
+        sc = _scan(fn, lo, hi)
+        ms = 2.5 if len(pts) > 2000 else 4
+        ax.plot(pts[hit, 0], pts[hit, 1], ".", color=th["pos"], ms=ms, zorder=2)
+        ax.plot(pts[~hit, 0], pts[~hit, 1], ".", color=th["neg"], ms=ms, zorder=2)
+        from matplotlib.patches import Rectangle
+        ax.add_patch(Rectangle((fa, 0), fb - fa, M, fill=False, ec=th["muted"], lw=1))
+        _draw(ax, th, sc, th["f"], lw=2.2, z=4)
+        _style(ax, th, lo, hi, trig=fn.trig)
+        ax.set_ylim(min(0, _auto_ylim(sc, include=[0])[0]), M * 1.08)
+        _title(ax, th, f"Monte Carlo: {int(hit.sum())} von {len(pts)} Punkten unter dem Graphen")
+        return _finish(fig)
