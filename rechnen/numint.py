@@ -74,7 +74,10 @@ def _exact(expr, a, b):
 
 
 def _y(fn, xk):
-    y = float(fn(xk))
+    try:
+        y = float(fn(xk))
+    except (ArithmeticError, TypeError, ValueError):
+        y = math.nan
     if not math.isfinite(y):
         raise ValueError(f"f({_n(xk, 6)}) ist nicht endlich: f muss auf [a, b] definiert sein.")
     return y
