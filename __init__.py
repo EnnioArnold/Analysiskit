@@ -2,11 +2,11 @@
 """
 anakit — Grundlagen der Analysis mit nachvollziehbarem Rechenweg.
 
-Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 12: Sekanten und
+Gebaut zum Modul ANA-G der HSLU (Semesterwochen 1 bis 13: Sekanten und
 Tangenten, Grenzwert und Stetigkeit, Ableitungsregeln, Monotonie und
 Extrema, Numerik, höhere Ableitungen und Taylor, Optimierung, bestimmtes
 Integral, Stammfunktion und Hauptsatz, Substitution, partielle Integration, uneigentliche
-Integrale, Anwendungen der Integralrechnung). Alles rechnet exakt (SymPy) und zeigt jeden
+Integrale, Anwendungen der Integralrechnung, numerische Integration). Alles rechnet exakt (SymPy) und zeigt jeden
 Schritt so, wie er in der Prüfung auf dem Papier stünde.
 
 Kurzübersicht
@@ -57,6 +57,9 @@ Kurzübersicht
     arc_length("x", 0, 1)                # SW12: s = ∫ √(1 + f'²) dx = √2
     surface_area("x", 0, 1)              # SW12: M = 2π ∫ f √(1 + f'²) dx = π√2
 
+    quadrature("(1-exp(-x))/x", 1, 2, 8, "simpson")  # SW13: ≈ 0.5227
+    monte_carlo("sqrt(x)", 0, 1, 10000)  # SW13: ≈ 2/3, Fehler ~ 1/√N
+
 Jedes Ergebnis zeigt sich im Notebook von selbst. `.as_decimal()` schaltet
 auf Dezimalzahlen um, `.latex()` liefert den Rechenweg zum Einfügen in eine
 Abgabe, `.figure()` die passende Zeichnung.
@@ -103,8 +106,9 @@ from .rechnen.uneigentlich import ImproperIntegralResult, improper_integral
 from .rechnen.anwendungen import (AreaBetweenResult, ArcLengthResult, RotationVolumeResult,
                     SurfaceAreaResult, area_between, arc_length, rotation_volume,
                     surface_area)
+from .rechnen.numint import MonteCarloResult, QuadratureResult, monte_carlo, quadrature
 from .grafik.plots import (has_plotly, plot_area_between, plot_area_function, plot_bisection, plot_curve, plot_derivative,
-                    plot_function, plot_improper, plot_limit, plot_newton, plot_riemann, plot_rotation, plot_secant,
+                    plot_function, plot_improper, plot_limit, plot_monte_carlo, plot_newton, plot_quadrature, plot_riemann, plot_rotation, plot_secant,
                     plot_secants_to_tangent, plot_substitution, plot_tangent,
                     plot_taylor, plotly_function)
 
@@ -120,6 +124,7 @@ for _alias, _real in (("core", "rechnen.core"), ("render", "rechnen.render"),
                       ("stammfunktion", "rechnen.stammfunktion"),
                       ("substituieren", "rechnen.substituieren"), ("partiell", "rechnen.partiell"),
                       ("uneigentlich", "rechnen.uneigentlich"), ("anwendungen", "rechnen.anwendungen"),
+                      ("numint", "rechnen.numint"),
                       ("plots", "grafik.plots"), ("anim", "grafik.anim"), ("design", "grafik.design"),
                       ("exercises", "aufgaben.exercises"), ("uebung", "aufgaben.uebung")):
     _m = _il.import_module(f"{__name__}.{_real}")
@@ -163,11 +168,13 @@ __all__ = [
     "by_parts", "by_parts_cycle", "parts_recursion", "improper_integral", "area_between",
     # SW12 Anwendungen: Rotationskörper, Bogenlänge
     "rotation_volume", "arc_length", "surface_area",
+    # SW13 Numerische Integration
+    "quadrature", "monte_carlo",
     # Zeichnen
     "plot_function", "plot_secant", "plot_secants_to_tangent", "plot_tangent",
     "plot_derivative", "plot_curve", "plot_limit", "plot_bisection", "plot_newton",
     "plot_taylor", "plot_riemann", "plot_area_function", "plot_substitution", "plot_improper", "plot_area_between",
-    "plot_rotation", "plotly_function", "has_plotly",
+    "plot_rotation", "plot_quadrature", "plot_monte_carlo", "plotly_function", "has_plotly",
 ]
 
 
@@ -204,12 +211,15 @@ def info() -> str:
         "  by_parts, by_parts_cycle, parts_recursion, improper_integral, area_between",
         "SW12 Anwendungen der Integralrechnung:",
         "  area_between (Fläche, orientiert gegen absolut), rotation_volume, arc_length, surface_area",
+        "SW13 Numerische Integration:",
+        "  quadrature (Rechteck-, Trapez-, Simpson-Regel), monte_carlo",
         "",
         "Zeichnen:",
         "  plot_function, plot_secant, plot_secants_to_tangent, plot_tangent,",
         "  plot_derivative, plot_curve, plot_limit,",
         "  plot_bisection, plot_newton, plot_taylor, plot_riemann, plot_area_function,",
-        "  plot_substitution, plot_improper, plot_area_between, plot_rotation",
+        "  plot_substitution, plot_improper, plot_area_between, plot_rotation,",
+        "  plot_quadrature, plot_monte_carlo",
         f"  Plotly für Interaktives: {'vorhanden' if has_plotly() else 'fehlt'}",
         "",
         "Jedes Ergebnis kennt .as_decimal(), .as_exact(), .latex(), .show(), .figure().",
