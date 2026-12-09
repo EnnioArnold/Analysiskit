@@ -1,6 +1,6 @@
 """
 Startseite: Hero-Band (Orange mit Glow und Pink-Verlauf) und die
-Semesterwochen SW1–SW12 als Kacheln; ein Klick öffnet die passende Seite.
+Semesterwochen SW1–SW13 als Kacheln; ein Klick öffnet die passende Seite.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ WOCHEN = [
     ("SW 10", "Substitution", "u = g(x), x = φ(t), Grenzen mitsubstituieren", "Substitution"),
     ("SW 11", "Partielle Integration", "∫ u·v′, zyklische Fälle, Rekursion Iₙ", "Partielle Integration"),
     ("SW 12", "Anwendungen", "Fläche zwischen Graphen, uneigentlich, Volumen, Bogenlänge", "Anwendungen"),
+    ("SW 13", "Numerische Integration", "Rechteck-, Trapez-, Simpson-Regel, Monte Carlo", "Numerische Integration"),
 ]
 
 
