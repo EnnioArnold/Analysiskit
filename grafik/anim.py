@@ -1359,7 +1359,7 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
                         key=lambda p: p.stat().st_mtime, reverse=True)
     if not candidates:
         raise RuntimeError("Manim hat keine Datei erzeugt.")
-    video = candidates[0]
+    video = _abspielbar(candidates[0])
 
     if job.fmt == "gif":
         if progress:
@@ -1368,6 +1368,22 @@ def render(job: AnimationJob, *, progress: Callable[[int, str], None] | None = N
     if progress:
         progress(100, "Fertig.")
     return video
+
+
+def _abspielbar(video: Path) -> Path:
+    """
+    Schreibt das MP4 ohne B-Frames neu. Manche Dateien der Engine haben
+    Zeitstempel (pts < dts), an denen QtMultimedia scheitert: das Bild bleibt leer.
+    Ohne ffmpeg bleibt die Datei, wie sie ist.
+    """
+    if shutil.which("ffmpeg") is None:
+        return video
+    fixed = video.with_name("anakit-ok.mp4")
+    r = subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), "-c:v", "libx264",
+         "-bf", "0", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+         str(fixed)], capture_output=True, text=True)
+    return fixed if r.returncode == 0 and fixed.exists() else video
 
 
 def to_gif(video: Path, target: Path, *, width: int = 760, fps: int = 15) -> Path:
