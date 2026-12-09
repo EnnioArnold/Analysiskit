@@ -61,7 +61,8 @@ QUALITIES = {
 QUALITY_ALIASES = {v[0]: k for k, v in QUALITIES.items()}
 
 SCENES = ("secant_to_tangent", "derivative_graph", "curve_analysis", "limit_approach",
-          "bisection", "newton", "taylor", "epsilon_delta", "riemann")
+          "bisection", "newton", "taylor", "epsilon_delta", "riemann",
+          "rectangle_rule", "trapezoid_rule", "simpson_rule", "monte_carlo")
 SCENE_NAMES = {"secant_to_tangent": "SecantToTangentScene",
                "derivative_graph": "DerivativeGraphScene",
                "curve_analysis": "CurveAnalysisScene",
@@ -70,13 +71,18 @@ SCENE_NAMES = {"secant_to_tangent": "SecantToTangentScene",
                "newton": "NewtonScene",
                "taylor": "TaylorScene",
                "epsilon_delta": "EpsilonDeltaScene",
-               "riemann": "RiemannScene"}
+               "riemann": "RiemannScene",
+               "rectangle_rule": "RectangleRuleScene", "trapezoid_rule": "TrapezoidRuleScene",
+               "simpson_rule": "SimpsonRuleScene", "monte_carlo": "MonteCarloScene"}
+#: SW13: vier Szenen aus grafik/anim_numint.py (make_all).
+NUMINT_SCENES = ("rectangle_rule", "trapezoid_rule", "simpson_rule", "monte_carlo")
 #: Szenen in eigener Datei grafik/anim_<name>.py mit make(ctx) -> Szenenklasse.
 EXTRA_SCENES = ("epsilon_delta", "riemann")
 #: Ungefähre Zahl der Teilanimationen, für den Fortschrittsbalken.
 _EXPECTED = {"secant_to_tangent": 14, "derivative_graph": 12, "curve_analysis": 18,
              "limit_approach": 12, "bisection": 30, "newton": 30, "taylor": 14,
-             "epsilon_delta": 14, "riemann": 12}
+             "epsilon_delta": 14, "riemann": 12, "rectangle_rule": 12, "trapezoid_rule": 12,
+             "simpson_rule": 12, "monte_carlo": 14}
 
 
 @dataclass
@@ -228,6 +234,26 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
         if fab[0] * fab[1] > 0:
             raise ValueError("f(a) und f(b) haben dasselbe Vorzeichen: ohne "
                              "Vorzeichenwechsel keine Bisektion.")
+        if xl is None:
+            pad = 0.15 * (bv - av)
+            xl = (av - pad, bv + pad)
+    if scene in NUMINT_SCENES:
+        if a is None or b is None:
+            raise ValueError(f"Für {scene} braucht es das Intervall a, b.")
+        av, bv = _xval(a, "a")[0], _xval(b, "b")[0]
+        if not av < bv:
+            raise ValueError("Es muss a < b gelten.")
+        top = 5000 if scene == "monte_carlo" else 64
+        if not (isinstance(n, int) and 1 <= n <= top):
+            raise ValueError(f"n muss eine ganze Zahl von 1 bis {top} sein.")
+        if scene == "simpson_rule" and n % 2:
+            raise ValueError("Die Simpson-Regel braucht ein gerades n.")
+        import numpy as np
+        ys = _Fn(text)(np.linspace(av, bv, 200))
+        if not np.all(np.isfinite(ys)):
+            raise ValueError("f ist auf [a, b] nicht überall definiert")
+        if scene == "monte_carlo" and ys.min() < 0:
+            raise ValueError("Monte Carlo braucht f ≥ 0 auf [a, b].")
         if xl is None:
             pad = 0.15 * (bv - av)
             xl = (av - pad, bv + pad)
@@ -1201,7 +1227,8 @@ def _build_scenes():
             "newton": NewtonScene,
             "taylor": TaylorScene,
             **{k: importlib.import_module(f"{__package__}.anim_{k}").make(ctx)
-               for k in EXTRA_SCENES}}
+               for k in EXTRA_SCENES},
+            **importlib.import_module(f"{__package__}.anim_numint").make_all(ctx)}
 
 
 # --------------------------------------------------------------------------
