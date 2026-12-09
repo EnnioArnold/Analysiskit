@@ -157,23 +157,20 @@ def quadrature(f, a, b, n=4, rule: str = "trapez") -> QuadratureResult:
     exact = _exact(expr, a_, b_)
     show = rows if n <= 20 else rows[:4] + rows[-3:]
     # Spalten wie in Poraths Tabelle: je Teilsumme eine Spalte, unten die Summen
-    cols = list(sums)
     if rule == "rechteck":
-        col = lambda k: 0
-        head = "Σ (k = 1 … n)"
+        col, heads = (lambda k: 0), ["Σ (k = 1 … n)"]
     elif rule == "trapez":
-        col = lambda k: 0 if k in (0, n) else 1
-        head = "Σ₁ (k = 0, n) │ Σ₂ (k = 1 … n−1)"
+        col, heads = (lambda k: 0 if k in (0, n) else 1), ["Σ₁ (k = 0, n)", "Σ₂ (k = 1 … n−1)"]
     else:
         col = lambda k: 0 if k in (0, n) else (1 if k % 2 else 2)
-        head = "Σ₁ (k = 0, n) │ Σ₂ (k ungerade, ·4) │ Σ₃ (k gerade, ·2)"
-    table = [("k │ x_k", head)]
+        heads = ["Σ₁ (k = 0, n)", "Σ₂ (k ungerade, ·4)", "Σ₃ (k gerade, ·2)"]
+    table = [["k", "x_k", *heads]]
     for k, xk, y, w in show:
-        cells = ["·"] * len(cols)
+        cells = [""] * len(heads)
         if y is not None:
             cells[col(k)] = _n(y, 6)
-        table.append((f"{k} │ {_n(xk, 6)}", " │ ".join(cells)))
-    table.append(("Summe", " │ ".join(f"{c} = {_n(v, 6)}" for c, v in sums.items())))
+        table.append([str(k), _n(xk, 6), *cells])
+    table.append(["", "Summe", *(f"{c} = {_n(v, 6)}" for c, v in sums.items())])
     steps = [
         Step("Formel", "Streifenbreite, Stützstellen und Funktionswerte wie auf der Folie.",
              [(RULES[rule], _L(_FORMULA[rule])),
@@ -181,7 +178,7 @@ def quadrature(f, a, b, n=4, rule: str = "trapez") -> QuadratureResult:
              rule=RULES[rule], note="Simpson: n gerade, je zwei Streifen bilden einen Doppelstreifen."
              if rule == "simpson" else ""),
         Step("Wertetabelle x_k = a + k h, y_k = f(x_k)",
-             "" if n <= 20 else f"Gekürzt: {n + 1} Stützstellen.", table),
+             "" if n <= 20 else f"Gekürzt: {n + 1} Stützstellen.", table=table),
         Step("Teilsummen", "", [(s, _n(v, 6)) for s, v in sums.items()]),
         Step("Näherung", "", [(_L(last[0]), last[1]), (_L(r"\approx"), _n(approx))]),
     ]
