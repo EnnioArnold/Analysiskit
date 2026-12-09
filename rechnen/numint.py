@@ -156,8 +156,24 @@ def quadrature(f, a, b, n=4, rule: str = "trapez") -> QuadratureResult:
                 f"{_n(h, 6)}/3 · ({_n(sums['Σ₁'], 6)} + 4 · {_n(sums['Σ₂'], 6)} + 2 · {_n(sums['Σ₃'], 6)})")
     exact = _exact(expr, a_, b_)
     show = rows if n <= 20 else rows[:4] + rows[-3:]
-    table = [(_L(f"y_{{{k}}} = f({_n(xk, 6)})"), "—" if y is None else _n(y, 6) + (f"   (·{w:g})" if w != 1 else ""))
-             for k, xk, y, w in show]
+    # Spalten wie in Poraths Tabelle: je Teilsumme eine Spalte, unten die Summen
+    cols = list(sums)
+    if rule == "rechteck":
+        col = lambda k: 0
+        head = "Σ (k = 1 … n)"
+    elif rule == "trapez":
+        col = lambda k: 0 if k in (0, n) else 1
+        head = "Σ₁ (k = 0, n) │ Σ₂ (k = 1 … n−1)"
+    else:
+        col = lambda k: 0 if k in (0, n) else (1 if k % 2 else 2)
+        head = "Σ₁ (k = 0, n) │ Σ₂ (k ungerade, ·4) │ Σ₃ (k gerade, ·2)"
+    table = [("k │ x_k", head)]
+    for k, xk, y, w in show:
+        cells = ["·"] * len(cols)
+        if y is not None:
+            cells[col(k)] = _n(y, 6)
+        table.append((f"{k} │ {_n(xk, 6)}", " │ ".join(cells)))
+    table.append(("Summe", " │ ".join(f"{c} = {_n(v, 6)}" for c, v in sums.items())))
     steps = [
         Step("Formel", "Streifenbreite, Stützstellen und Funktionswerte wie auf der Folie.",
              [(RULES[rule], _L(_FORMULA[rule])),
