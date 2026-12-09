@@ -2837,9 +2837,14 @@ class MathKeyboard(QWidget):
         grid.setSpacing(4)
         keys = [k for row in MATH_KEYS for k in row]
         for i, (cap, text, back) in enumerate(keys):
-            b = pill(cap, "secondary", lambda _=False, t=text, k=back: self.press(t, k), small=True)
+            b = QPushButton(cap)
+            b.setObjectName("mathkey")
+            b.setFont(FONTS.f(12))
+            b.setFixedHeight(34)
+            b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
-            b.setToolTip(text)
+            b.setToolTip(f"fügt {text} ein")
+            b.clicked.connect(lambda _=False, t=text, k=back: self.press(t, k))
             grid.addWidget(b, i // self.COLS, i % self.COLS)
 
     def target(self) -> QLineEdit:
@@ -4551,8 +4556,16 @@ class AnalysisPage(OrbPage):
         row.addWidget(self.dd_history)
         self.keyboard = MathKeyboard(self.f_edit)
         self.keyboard.setVisible(bool(einstellung("tastatur", False, bool)))
-        kb = pill("Tastatur ⌨", "secondary", self.toggle_keyboard, small=True)
+        self.kb_toggle = kb = QPushButton("Tastatur")
+        kb.setObjectName("kbtoggle")
+        kb.setCheckable(True)
+        kb.setChecked(not self.keyboard.isHidden())
+        kb.setFont(FONTS.f(11))
+        kb.setFixedHeight(30)
+        kb.setCursor(Qt.PointingHandCursor)
         kb.setFocusPolicy(Qt.NoFocus)
+        kb.setToolTip("Tasten für √, π, ∞, sin, ln … ein- oder ausblenden")
+        kb.clicked.connect(self.toggle_keyboard)
         row.addWidget(kb)
         row.addStretch(1)
         lay.addLayout(row)
@@ -4565,6 +4578,7 @@ class AnalysisPage(OrbPage):
         on = self.keyboard.isHidden()
         for page in getattr(self.window(), "pages", [self]):   # auf allen Seiten gleich
             page.keyboard.setVisible(on)
+            page.kb_toggle.setChecked(on)
         QSettings("anakit", "app").setValue("tastatur", on)
 
     def _build_action_card(self, left: QVBoxLayout):
@@ -5993,6 +6007,15 @@ class MainWindow(QMainWindow):
         QPushButton#secondary:hover {{ background: {T['fill']}; }}
         QPushButton#secondary:pressed {{ background: {T['hair']}; }}
         QPushButton#secondary:disabled {{ color: {T['ter']}; border-color: {T['hair']}; }}
+        QPushButton#kbtoggle {{ background: {T['entry']}; color: {T['text']};
+            border: 1px solid {T['line']}; border-radius: {R_INPUT}px; padding: 0 12px; }}
+        QPushButton#kbtoggle:hover {{ background: {T['fill']}; }}
+        QPushButton#kbtoggle:checked {{ background: {T['text']}; color: {T['card']};
+            border-color: {T['text']}; }}
+        QPushButton#mathkey {{ background: {T['fill']}; color: {T['text']}; border: none;
+            border-radius: {R_INPUT}px; padding: 0 8px; }}
+        QPushButton#mathkey:hover {{ background: {T['hair']}; }}
+        QPushButton#mathkey:pressed {{ background: {T['blue_soft']}; color: {T['blue']}; }}
         QPushButton#plain {{ background: transparent; color: {T['blue']};
             border: none; border-radius: 19px; padding: 0 10px; }}
         QPushButton#plain:hover {{ text-decoration: underline; }}
