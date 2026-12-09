@@ -65,7 +65,7 @@ from PySide6.QtCore import (QBuffer, QByteArray, QEasingCurve, QIODevice, QObjec
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontInfo, QFontMetricsF,
                            QGuiApplication, QImage, QMovie, QPainter, QPen,
                            QRadialGradient)
-from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame,
+from PySide6.QtWidgets import (QApplication, QGridLayout, QDialog, QFileDialog, QFrame,
                                QGraphicsDropShadowEffect, QGraphicsOpacityEffect, QHBoxLayout,
                                QLabel, QStyle, QStyleOption,
                                QLineEdit, QMainWindow, QMenu, QProgressBar,
@@ -2808,6 +2808,51 @@ class FormulaLabel(QWidget):
             y += h + self.gap * scale
 
 
+#: Mathe-Tastatur: (Taste, eingefügter Text, Cursor zurück um so viele Zeichen).
+#: Eingefügt wird die Schreibweise, die parse() versteht; die Taste zeigt das Zeichen wie in LaTeX.
+MATH_KEYS = [
+    [("x²", "^2", 0), ("xⁿ", "^()", 1), ("√", "sqrt()", 1), ("ⁿ√", "root(,)", 2), ("a⁄b", "()/()", 4),
+     ("|x|", "abs()", 1), ("(", "(", 0), (")", ")", 0), ("·", "*", 0)],
+    [("eˣ", "e^()", 1), ("ln", "ln()", 1), ("log_b", "log(,)", 2), ("π", "pi", 0), ("e", "e", 0),
+     ("∞", "oo", 0), ("−∞", "-oo", 0), ("x", "x", 0), ("t", "t", 0)],
+    [("sin", "sin()", 1), ("cos", "cos()", 1), ("tan", "tan()", 1), ("cot", "cot()", 1),
+     ("arcsin", "arcsin()", 1), ("arccos", "arccos()", 1), ("arctan", "arctan()", 1),
+     ("sinh", "sinh()", 1), ("cosh", "cosh()", 1)],
+]
+
+
+class MathKeyboard(QWidget):
+    """
+    Tasten für spezielle Operatoren. Fügt in das Eingabefeld ein, das gerade den Fokus hat
+    (sonst in `fallback`); die Tasten nehmen selbst keinen Fokus, damit das Feld aktiv bleibt.
+    """
+
+    COLS = 7
+
+    def __init__(self, fallback: QLineEdit):
+        super().__init__()
+        self.fallback = fallback
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 8, 0, 0)
+        grid.setSpacing(4)
+        keys = [k for row in MATH_KEYS for k in row]
+        for i, (cap, text, back) in enumerate(keys):
+            b = pill(cap, "secondary", lambda _=False, t=text, k=back: self.press(t, k), small=True)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setToolTip(text)
+            grid.addWidget(b, i // self.COLS, i % self.COLS)
+
+    def target(self) -> QLineEdit:
+        w = QApplication.focusWidget()
+        return w if isinstance(w, QLineEdit) and self.window().isAncestorOf(w) else self.fallback
+
+    def press(self, text: str, back: int):
+        ed = self.target()
+        ed.insert(text)
+        ed.setCursorPosition(ed.cursorPosition() - back)
+        ed.setFocus()
+
+
 class ValueTable(QWidget):
     """
     Wertetabelle wie in den Notizen (SW13): Spalten k, x_k und je Teilsumme eine; eine Zickzack-Linie
@@ -4504,11 +4549,23 @@ class AnalysisPage(OrbPage):
         self.dd_history.picked.connect(self.load_history)
         self.dd_history.setEnabled(False)
         row.addWidget(self.dd_history)
+        self.keyboard = MathKeyboard(self.f_edit)
+        self.keyboard.setVisible(bool(einstellung("tastatur", False, bool)))
+        kb = pill("Tastatur ⌨", "secondary", self.toggle_keyboard, small=True)
+        kb.setFocusPolicy(Qt.NoFocus)
+        row.addWidget(kb)
         row.addStretch(1)
         lay.addLayout(row)
+        lay.addWidget(self.keyboard)
         self.lbl_err = label("", 11, "red", wrap=True)
         self.lbl_err.hide()
         lay.addWidget(self.lbl_err)
+
+    def toggle_keyboard(self, *_):
+        on = self.keyboard.isHidden()
+        for page in getattr(self.window(), "pages", [self]):   # auf allen Seiten gleich
+            page.keyboard.setVisible(on)
+        QSettings("anakit", "app").setValue("tastatur", on)
 
     def _build_action_card(self, left: QVBoxLayout):
         self.card_action = Card(pad=24)
