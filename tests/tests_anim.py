@@ -15,6 +15,8 @@ def raises(exc, fn, *a, **k):
 
 # (a) Aufträge
 for s in anim.SCENES:
+    if s in anim.GROUP_EXTRA:      # Daten kommen aus dem Ergebnis: tests_anim_gruppen.py
+        continue
     j = build_job(s, "x^2-2" if s == "bisection" else "x^2", x0=1, a=1, b=2)
     assert j.scene == s and j.f and j.quality == "low" and j.fmt == "mp4"
     assert AnimationJob.from_json(j.to_json()) == j, s
