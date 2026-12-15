@@ -78,8 +78,48 @@ SCENE_NAMES = {"secant_to_tangent": "SecantToTangentScene",
 NUMINT_SCENES = ("rectangle_rule", "trapezoid_rule", "simpson_rule", "monte_carlo")
 #: Szenen in eigener Datei grafik/anim_<name>.py mit make(ctx) -> Szenenklasse.
 EXTRA_SCENES = ("epsilon_delta", "riemann")
+#: Szenen in eigenen Modulen grafik/anim_<modul>.py mit make_all(ctx) -> {Schlüssel: Klasse}.
+#: Ihre Daten kommen fertig gerechnet aus dem Ergebnis der Seite (job.extra).
+GROUP_SCENES = {
+    "differenzieren": {"optimum": "OptimumScene", "numdiff": "NumDiffScene",
+                       "diff_error": "DiffErrorScene", "line_two_points": "LineTwoPointsScene"},
+    "integralrechnung": {"area_function": "AreaFunctionScene",
+                         "antiderivative": "AntiderivativeScene",
+                         "integral_props": "IntegralPropsScene",
+                         "substitution": "SubstitutionScene", "parts": "PartsScene",
+                         "recursion": "RecursionScene"},
+    "anwendungen": {"area_between": "AreaBetweenScene", "improper": "ImproperScene",
+                    "volume": "VolumeScene", "arc_length": "ArcLengthScene",
+                    "surface": "SurfaceScene"},
+}
+#: Welche Einträge in job.extra jede dieser Szenen braucht.
+GROUP_EXTRA = {
+    "optimum": ("var", "goal", "best", "value", "label", "params"),
+    "numdiff": ("kind", "h", "exact"),
+    "diff_error": ("kind", "rows", "best_h"),
+    "line_two_points": ("p1", "p2"),
+    "area_function": ("label", "F"),
+    "antiderivative": ("F", "label"),
+    "integral_props": ("c", "label"),
+    "substitution": ("g", "h", "ua", "ub", "var", "mode", "slim", "label_f", "label_h", "label_g",
+                     "value"),
+    "parts": ("u", "v", "du", "u_label", "dv_label", "du_label", "v_label", "value"),
+    "recursion": ("rows", "rule"),
+    "area_between": ("g", "pieces", "area", "label_f", "label_g"),
+    "improper": ("steps", "value", "label", "label_f"),
+    "volume": ("value", "exact", "axis", "integrand", "label", "formula"),
+    "arc_length": ("value", "exact", "label"),
+    "surface": ("value", "exact", "axis", "integrand", "label", "formula"),
+}
+for _mod, _names in GROUP_SCENES.items():
+    SCENES += tuple(_names)
+    SCENE_NAMES.update(_names)
 #: Ungefähre Zahl der Teilanimationen, für den Fortschrittsbalken.
-_EXPECTED = {"secant_to_tangent": 14, "derivative_graph": 12, "curve_analysis": 18,
+_EXPECTED = {"optimum": 12, "numdiff": 16, "diff_error": 22, "line_two_points": 8,
+             "area_function": 12, "antiderivative": 12, "integral_props": 12,
+             "substitution": 14, "parts": 14, "recursion": 14, "area_between": 12,
+             "improper": 14, "volume": 14, "arc_length": 14, "surface": 14,
+             "secant_to_tangent": 14, "derivative_graph": 12, "curve_analysis": 18,
              "limit_approach": 12, "bisection": 30, "newton": 30, "taylor": 14,
              "epsilon_delta": 14, "riemann": 12, "rectangle_rule": 12, "trapezoid_rule": 12,
              "simpson_rule": 12, "monte_carlo": 14}
@@ -149,6 +189,7 @@ class AnimationJob:
     quality: str = "low"
     fmt: str = "mp4"
     n: int = 4
+    extra: dict = field(default_factory=dict)    # fertige Daten für die Szenen aus GROUP_SCENES
     gif_width: int = 760
     gif_fps: int = 15
 
@@ -179,7 +220,8 @@ def _f_text(f) -> str:
 
 def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
               xlim=None, ylim=None, hs=None, n: int = 4, dark: bool = False, title: str = "",
-              theme: Theme | None = None, style: str = "swiss", a=None, b=None) -> AnimationJob:
+              theme: Theme | None = None, style: str = "swiss", a=None, b=None,
+              extra: dict | None = None) -> AnimationJob:
     """
     Baut einen Auftrag; rechnen und zeichnen tut erst render().
 
@@ -209,6 +251,13 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
     from .plots import _xval, _xlim, _Fn
     text = _f_text(f)
     xl = _xlim(xlim, None)
+    if scene in GROUP_EXTRA:
+        missing = [k for k in GROUP_EXTRA[scene] if k not in (extra or {})]
+        if missing:
+            raise ValueError(f"Für {scene} fehlen Angaben: " + ", ".join(missing))
+        json.dumps(extra)               # muss in den Kindprozess passen
+        if xl is None or not xl[0] < xl[1]:
+            raise ValueError(f"Für {scene} braucht es einen Ausschnitt xlim (links < rechts).")
     x0v = None
     if scene == "newton" and int(n) < 1:
         raise ValueError("n braucht mindestens 1 Schritt")
@@ -271,6 +320,10 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
         if xl is None:
             pad = 0.15 * (bv - av)
             xl = (av - pad, bv + pad)
+    if scene in GROUP_EXTRA:            # Daten fertig aus dem Ergebnis: Stelle und Grenzen übernehmen
+        x0v = _xval(x0, "x0")[0] if x0 is not None else None
+        av = _xval(a, "a")[0] if a is not None else None
+        bv = _xval(b, "b")[0] if b is not None else None
     hlist = [float(v) for v in (hs if hs is not None else (2, 1, 0.5, 0.25, 0.1))
              if float(v) != 0.0]
     if scene in ("secant_to_tangent", "limit_approach") and not hlist:
@@ -295,7 +348,7 @@ def build_job(scene: str, f, *, quality: str = "low", fmt: str = "mp4", x0=None,
         xlim=list(xl) if xl else None, ylim=list(yl) if yl else None,
         title=title, theme=theme or (Theme.b3b1() if style == "3b1b"
                         else Theme.dark() if dark else Theme()),
-        quality=quality, fmt=fmt, n=int(n))
+        quality=quality, fmt=fmt, n=int(n), extra=dict(extra or {}))
 
 
 # --------------------------------------------------------------------------
@@ -1228,7 +1281,9 @@ def _build_scenes():
             "taylor": TaylorScene,
             **{k: importlib.import_module(f"{__package__}.anim_{k}").make(ctx)
                for k in EXTRA_SCENES},
-            **importlib.import_module(f"{__package__}.anim_numint").make_all(ctx)}
+            **importlib.import_module(f"{__package__}.anim_numint").make_all(ctx),
+            **{k: v for mod in GROUP_SCENES
+               for k, v in importlib.import_module(f"{__package__}.anim_{mod}").make_all(ctx).items()}}
 
 
 # --------------------------------------------------------------------------

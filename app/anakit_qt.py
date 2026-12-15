@@ -3431,13 +3431,20 @@ ANIM_INSTALL_HINT = ("pip install manimgx   # Rendering und Videoausgabe in eine
 
 #: Die Szenen je Seite: Name im Auswahlfeld -> Schlüssel für anim.py.
 ANIM_SCENES = {
-    "steigung": {"Sekante → Tangente": "secant_to_tangent"},
+    "steigung": {"Sekante → Tangente": "secant_to_tangent", "Gerade durch zwei Punkte": "line_two_points"},
     "limits": {"x nähert sich x₀": "limit_approach", "ε-δ": "epsilon_delta"},
     "derivative": {"f und f′": "derivative_graph"},
     "curve": {"Kurvendiskussion": "curve_analysis"},
-    "numerik": {"Bisektion": "bisection", "Newton-Verfahren": "newton"},
-    "hoeher": {"Taylor-Polynome": "taylor"},
-    "integral": {"Riemann-Summen": "riemann"},
+    "numerik": {"Bisektion": "bisection", "Newton-Verfahren": "newton",
+                "Differenzenquotient": "numdiff", "Fehler und Schrittweite": "diff_error"},
+    "hoeher": {"Taylor-Polynome": "taylor", "Kurvenüberblick": "curve_analysis"},
+    "integral": {"Riemann-Summen": "riemann", "Flächenfunktion": "area_function"},
+    # Ab hier wählt anim_auftraege die Szene passend zur Aufgabe; der Eintrag sorgt für die Karte.
+    "optimierung": {"Optimum": "optimum"},
+    "hauptsatz": {"Passend zur Aufgabe": "area_function"},
+    "substitution": {"Zwei Flächen": "substitution"},
+    "partiell": {"Passend zur Aufgabe": "parts"},
+    "anwendungen": {"Passend zur Aufgabe": "area_between"},
     "numint": {"Rechteckregel": "rectangle_rule", "Trapezregel": "trapezoid_rule",
                "Simpson-Regel": "simpson_rule", "Monte Carlo": "monte_carlo"},
 }
@@ -4352,18 +4359,20 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
     if ak_anim is None:
         return ("Die Animation (anim.py) ist in diesem Ordner nicht vorhanden. "
                 "Sie ist freiwillig; alles andere funktioniert auch ohne.")
-    if (page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen")
-            or (page == "numerik" and p.get("action") not in ("bisect", "newton"))):
-        return ("Zu dieser Seite gibt es noch keine Animation — Rechenweg und Zeichnung "
-                "zeigen das Ergebnis.")
+    # Aufgaben mit eigener Szene (Daten aus dem Ergebnis) oder einer geliehenen Szene
+    from anakit.grafik.anim_auftraege import job_for_result
+    got = job_for_result(page, p, result, quality, anim_theme())
+    if got is not None:
+        return got
+    if scene in getattr(ak_anim, "GROUP_EXTRA", {}) or (page == "hoeher" and scene == "curve_analysis"):
+        return "Diese Animation passt nicht zur gewählten Aufgabe."
     if page == "numerik" and {"bisect": "bisection", "newton": "newton"}[p["action"]] != scene:
         return "Diese Animation passt nicht zur gewählten Aufgabe."
     if not scene:
         return "Zu dieser Seite gibt es keine Animation."
-    if page == "steigung" and p.get("method") == "line":
-        return "Für eine Gerade durch zwei Punkte gibt es keine Animation."
-    if page == "derivative" and p.get("action") in ("rule", "check"):
-        return "Für diese Aufgabe gibt es keine Animation — wähle »Ableiten mit Regeln«."
+    if page == "derivative" and p.get("action") in ("rule", "table"):
+        return ("Für diese Aufgabe gibt es keine Animation — wähle »Ableiten«, »An Stelle« "
+                "oder »Prüfen«.")
     text = (p.get("f") or "").strip()
     if not text:
         return "Ohne Funktion gibt es nichts zu animieren."

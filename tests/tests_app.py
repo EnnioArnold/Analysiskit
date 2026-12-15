@@ -263,8 +263,11 @@ if A.ak_anim:
     check(getattr(job, "scene", "") == "taylor" and job.n == 3 and job.x0 == 1.0, job)
     job = A.anim_job_for("hoeher", dict(ph, action="higher"), object(), "taylor", "low")
     check(isinstance(job, str), job)
-check(A.ANIM_SCENES["numerik"] == {"Bisektion": "bisection", "Newton-Verfahren": "newton"})
-check(A.ANIM_SCENES["hoeher"] == {"Taylor-Polynome": "taylor"})
+check(A.ANIM_SCENES["numerik"] == {"Bisektion": "bisection", "Newton-Verfahren": "newton",
+                                   "Differenzenquotient": "numdiff", "Fehler und Schrittweite": "diff_error"})
+check(A.ANIM_SCENES["hoeher"] == {"Taylor-Polynome": "taylor", "Kurvenüberblick": "curve_analysis"})
+for _page in ("optimierung", "hauptsatz", "substitution", "partiell", "anwendungen"):
+    check(_page in A.ANIM_SCENES, _page)
 
 # Zeichnung: Mausrad zoomt, Doppelklick setzt zurück, Hover zeigt Koordinaten
 import matplotlib.pyplot as plt

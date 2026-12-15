@@ -134,6 +134,14 @@ def _num(v, nd: int = 2) -> str:
     return s.replace("-", "−")
 
 
+#: x^2 oder x^(-1); die Klammer nur zusammen mit ihrem Gegenstück, sonst fehlt in cos(x^2) das ")".
+_EXP = re.compile(r"\^(?:\((-?\d+)\)|(\d+))")
+
+
+def _sup(m) -> str:
+    return (m.group(1) or m.group(2)).translate(_SUP)
+
+
 def _pretty(expr) -> str:
     """Term als lesbarer Text mit hochgestellten Exponenten."""
     if isinstance(expr, sp.Piecewise):
@@ -143,11 +151,11 @@ def _pretty(expr) -> str:
                 parts.append(f"{_pretty(e)} sonst")
             else:
                 cond = sp.sstr(c).replace("**", "^").replace("<=", "≤").replace(">=", "≥")
-                cond = re.sub(r"\^\(?(-?\d+)\)?", lambda m: m.group(1).translate(_SUP), cond)
+                cond = _EXP.sub(_sup, cond)
                 parts.append(f"{_pretty(e)} für {cond.replace('-', '−')}")
         return "; ".join(parts)
     s = fmt(expr)
-    s = re.sub(r"\^\(?(-?\d+)\)?", lambda m: m.group(1).translate(_SUP), s)
+    s = _EXP.sub(_sup, s)
     s = re.sub(r"\bpi\b", "π", s).replace("sqrt(", "√(")
     s = s.replace("-", "−")
     return s
