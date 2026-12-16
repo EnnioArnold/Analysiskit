@@ -59,7 +59,7 @@ try:
 except Exception:                                            # pragma: no cover
     pass
 
-from PySide6.QtCore import (QBuffer, QByteArray, QEasingCurve, QIODevice, QObject,
+from PySide6.QtCore import (QBuffer, QByteArray, QEvent, QEasingCurve, QIODevice, QObject,
                             QPoint, QPropertyAnimation, QPointF, QRectF, QSize, Qt, QThread, QTimer,
                             QSettings, QUrl, Signal)
 from PySide6.QtGui import (QColor, QFont, QFontDatabase, QFontInfo, QFontMetricsF,
@@ -2401,11 +2401,11 @@ class Segmented(QWidget):
         self.value = value
         self.enabled = True
         self.disabled_hint = ""
-        self.font_ = FONTS.f(11)
+        self.font_ = FONTS.f(13)               # wie Lial und DMAT: 13 pt, 36 px hoch
         metrics = QFontMetricsF(self.font_)
         self.widths = [seg_width or int(metrics.horizontalAdvance(o)) + pad
                        for o in self.options]
-        self.setFixedSize(sum(self.widths) + 6, 30)
+        self.setFixedSize(sum(self.widths) + 6, 36)
         self.setCursor(Qt.PointingHandCursor)
 
     def _box(self, i: int) -> QRectF:
@@ -4444,6 +4444,17 @@ def anim_job_for(page: str, p: dict, result, scene: str, quality: str):
 HISTORY_LIMIT = 10
 
 
+class _Column(QScrollArea):
+    """Scrollt nur senkrecht und wird deshalb nie schmaler als ihr Inhalt."""
+
+    def eventFilter(self, obj, e):
+        if obj is self.widget() and e.type() in (QEvent.LayoutRequest, QEvent.Resize):
+            need = obj.minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
+            if need != self.minimumWidth():
+                self.setMinimumWidth(need)
+        return super().eventFilter(obj, e)
+
+
 class AnalysisPage(OrbPage):
     """
     Gemeinsames Gerüst der neun Seiten.
@@ -4485,7 +4496,7 @@ class AnalysisPage(OrbPage):
         self.figure_job_id = 0
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(40, 28, 40, 28)
+        outer.setContentsMargins(32, 28, 32, 28)    # wie Lial und DMAT
         outer.setSpacing(0)
         outer.addSpacing(8)
         outer.addWidget(label(self.TITLE, 32, display=True))
@@ -4498,21 +4509,20 @@ class AnalysisPage(OrbPage):
         outer.addLayout(columns, 1)
 
         # Links: eigene Rolle, damit lange Prüfberichte scrollen, ohne die Ergebniskarte zu dehnen.
-        self.left_scroll = QScrollArea()
+        self.left_scroll = _Column()
         self.left_scroll.setWidgetResizable(True)
         self.left_scroll.setFrameShape(QFrame.NoFrame)
         self.left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.left_scroll.setFixedWidth(600)
         left_host = QWidget()
         left_host.setObjectName("page")
         self.left_scroll.setWidget(left_host)
         left = QVBoxLayout(left_host)
-        left.setContentsMargins(0, 0, 14, 8)
+        left.setContentsMargins(0, 0, 8, 8)
         left.setSpacing(18)
-        columns.addWidget(self.left_scroll)
+        columns.addWidget(self.left_scroll, 2)    # 2 : 3 wie in Lial und DMAT
         right = QVBoxLayout()
         right.setSpacing(18)
-        columns.addLayout(right, 1)
+        columns.addLayout(right, 3)
 
         self._build_input_card(left)
         self._build_action_card(left)
@@ -4629,15 +4639,22 @@ class AnalysisPage(OrbPage):
         right.addWidget(self.card_out, 1)
         head = QHBoxLayout()
         head.setSpacing(10)
-        self.seg_out = Segmented(["Rechenweg", "Zeichnung", "Animation", "Wolfram"], 0, seg_width=82)
+        TABS = ["Rechenweg", "Zeichnung", "Animation", "Wolfram"]
+        # Gleich breite Segmente nach derselben Regel wie in Lial und DMAT.
+        self.seg_out = Segmented(TABS, 0, seg_width=max(98, int(max(QFontMetricsF(FONTS.f(13)).horizontalAdvance(t) for t in TABS)) + 32))
         self.seg_out.changed.connect(lambda i: self.stack_out.setCurrentIndex(i))
         head.addWidget(self.seg_out)
-        self.lbl_status = label("", 11, "ter")
-        head.addWidget(self.lbl_status)
         head.addStretch(1)
-        self.btn_export = pill("Exportieren  ⌄", "secondary", self.open_export_menu, small=True)
-        head.addWidget(self.btn_export)
         self.card_out.lay.addLayout(head)
+        # Status und Export unter den Tabs: die Kopfzeile bleibt wie in Lial und DMAT.
+        tools = QHBoxLayout()
+        self.lbl_status = label("", 11, "ter")
+        tools.addWidget(self.lbl_status)
+        tools.addStretch(1)
+        self.btn_export = pill("Exportieren  ⌄", "secondary", self.open_export_menu, small=True)
+        tools.addWidget(self.btn_export)
+        self.card_out.lay.addSpacing(10)
+        self.card_out.lay.addLayout(tools)
         self.card_out.lay.addSpacing(12)
         self.stack_out = QStackedWidget()
         # Mit Auswahl, nicht pauschal: eine Regel ohne Auswahl vererbt sich auf
@@ -4712,7 +4729,7 @@ class AnalysisPage(OrbPage):
         row = QHBoxLayout()
         row.setSpacing(8)
         cap = label(caption, 11, "sec")
-        cap.setFixedWidth(104)
+        cap.setFixedWidth(124)
         row.addWidget(cap)
         for key, placeholder in keys:
             ed = entry(self.p.get(key, ""), width=width, placeholder=placeholder, size=13)
@@ -4730,7 +4747,7 @@ class AnalysisPage(OrbPage):
         row = QHBoxLayout()
         row.setSpacing(8)
         cap = label(caption, 11, "sec")
-        cap.setFixedWidth(104)
+        cap.setFixedWidth(124)
         row.addWidget(cap)
         seg = Segmented(options, value)
         seg.changed.connect(on_change)
@@ -5226,7 +5243,7 @@ class DerivativePage(AnalysisPage):
             row = QHBoxLayout()
             row.setSpacing(8)
             cap = label("Ordnung n", 11, "sec")
-            cap.setFixedWidth(104)
+            cap.setFixedWidth(124)
             row.addWidget(cap)
             stepper = Stepper(int(float(self.p.get("n", "1") or 1)))
             stepper.stepped.connect(self.step_order)
@@ -5242,7 +5259,7 @@ class DerivativePage(AnalysisPage):
             row = QHBoxLayout()
             row.setSpacing(8)
             cap = label("Regel", 11, "sec")
-            cap.setFixedWidth(104)
+            cap.setFixedWidth(124)
             row.addWidget(cap)
             current = next((n for k, n, _, _ in RULES if k == self.p.get("rule")), RULES[0][1])
             dd = Dropdown([n for _, n, _, _ in RULES], value=current)
@@ -5263,7 +5280,7 @@ class DerivativePage(AnalysisPage):
             row = QHBoxLayout()
             row.setSpacing(8)
             cap = label("Deine Ableitung", 11, "sec")
-            cap.setFixedWidth(104)
+            cap.setFixedWidth(124)
             row.addWidget(cap)
             self.form.addLayout(row)
             ed = entry(self.p.get("claimed", ""), placeholder="z. B. e^x + x*e^x", size=13)
@@ -5908,7 +5925,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("anakit — Analysis mit Rechenweg")
         self.resize(1520, 900)
-        self.setMinimumSize(1500, 680)       # Leiste 256 + links 600 fest + rechts ~560
+        self.setMinimumSize(1180, 680)       # Leiste 256 + zwei Spalten
         self._build()
         self.toasts = ToastArea(self.centralWidget())
         T.clear()
